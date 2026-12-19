@@ -815,7 +815,7 @@ const benchHistory = (() => {
       for (const [i,plan] of (data.plans || []).entries()) {
         const section = document.createElement('section'), label = document.createElement('p');
         const button = document.createElement('button'), s = plan.settings;
-        label.textContent = plan.choice+' · '+plan.task+' · '+s.model_id+' · '+s.context_length+' tokens · '+s.kv_quant+' · '+s._threads+' threads · '+s.reserve_gb+' GiB reserve';
+        label.textContent = plan.choice+' · '+plan.task+' · '+modelLabel(s.model_id)+' · '+s.context_length+' tokens · '+s.kv_quant+' · '+s._threads+' threads · '+s.reserve_gb+' GiB reserve';
         button.className = 'btn';
         button.textContent = i ? 'Restore previous preset' : 'Restart last preset';
         button.onclick = async () => {

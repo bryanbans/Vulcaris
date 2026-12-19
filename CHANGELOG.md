@@ -2,6 +2,14 @@
 
 [Windows releases](https://github.com/bryanbans/Vulcaris/releases) · [Setup and verification](docs/guide/start.md) · [Test evidence](docs/ROADMAP-EVIDENCE.md)
 
+## Unreleased
+
+- Before any model is installed, the sidebar and header no longer name a model you don't have. They say **No model installed** and point to the setup wizard. Setup's test step no longer says it will replace a loaded model when nothing is loaded, and a model you add from a GGUF file shows up at once.
+- Saved chats, case results and Optimize My PC name a model you added from a GGUF file by its file name, not its full folder path.
+- `vulcaris diagnostics` and the diagnostics bundle replace your Vulcaris folder with `<vulcaris-home>` and your home folder with `~`, keep only the file name of any other path, and mask your account and computer names. Earlier bundles included full paths from settings, the engine command and recent logs.
+- **Suggest as decision** and **Prepare staff copy** appear under a Space answer only when that Space has files. Basic mode no longer shows the prompt token count under each reply. Power still does.
+- Escape closes the privacy, model and settings menus in the header and returns focus to their button.
+
 ## [0.45.0](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.0)
 
 - **Create my AI assistant** on the home screen sets up an assistant from one sentence in your own words, such as *Check our job tickets against our shop procedures*. Vulcaris reads it on this PC, with fixed rules that work before a model is installed, and suggests a name, what the assistant does, how it answers and whether it needs your files. Each choice shows the words that led to it, and you can change any of them and its instructions before anything is created.

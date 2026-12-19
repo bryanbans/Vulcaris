@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import time
+from pathlib import Path
 from typing import Any
 
 from vulcaris import __version__
@@ -98,13 +101,59 @@ def run_benchmark(engine: BenchEngine, model_id: str | None = None, *, require_l
     }
 
 
+# A drive or UNC path, or a POSIX path under a common root. Stops at quotes, spaces before a flag, and separators.
+_ABS_PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\)[^\s\"'<>|,;]*(?: [^\s\"'<>|,;-][^\s\"'<>|,;]*)*"
+                          r"|(?<![\w.~])/(?:home|Users|mnt|media|opt|srv|tmp|var|private)/[^\s\"'<>|,;]*")
+
+
+def _path_scrubber() -> Any:
+    """Replace this account's folders with placeholders so a shared bundle names no user, computer or folder."""
+    from vulcaris.storage import vulcaris_home
+
+    roots = []
+    for value, label in ((str(vulcaris_home()), "<vulcaris-home>"), (str(Path.home()), "~")):
+        for variant in {value, value.replace("\\", "/"), value.replace("/", "\\")}:
+            if len(variant) > 3:
+                roots.append((variant, label))
+    roots.sort(key=lambda pair: -len(pair[0]))
+    names = [n for n in {os.environ.get("USERNAME"), os.environ.get("USER"), os.environ.get("COMPUTERNAME"),
+                         Path.home().name} if n and len(n) > 1]
+
+    def other_path(match: re.Match) -> str:
+        text = match.group(0)
+        if text.startswith(("<vulcaris-home>", "~")) or re.fullmatch(r"[A-Za-z]:[\\/]?", text):
+            return text
+        parts = re.split(r"[\\/]+", text.rstrip("\\/"))
+        return "<folder>/" + parts[-1] if len(parts) > 1 and parts[-1] else "<folder>"
+
+    def scrub(text: str) -> str:
+        for root, label in roots:
+            text = re.sub(re.escape(root), lambda _m, label=label: label, text, flags=re.IGNORECASE)
+        text = _ABS_PATH_RE.sub(other_path, text)
+        for name in names:
+            text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", "<user>", text,
+                          flags=re.IGNORECASE)
+        return text
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, str):
+            return scrub(value)
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if isinstance(value, dict):
+            return {key: walk(item) for key, item in value.items()}
+        return value
+
+    return walk
+
+
 def build_redacted_diagnostics(engine: BenchEngine) -> dict[str, Any]:
-    """Generate a support/diagnostics bundle with credentials and sensitive values redacted."""
+    """Generate a support/diagnostics bundle with credentials, folders, user and computer names redacted."""
     cfg = engine.config.to_dict()
     if cfg.get("api_key"):
         cfg["api_key"] = "***REDACTED***"
 
-    return {
+    return _path_scrubber()({
         "schema_version": "1.0.0",
         "benchlm_version": __version__,
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -118,4 +167,5 @@ def build_redacted_diagnostics(engine: BenchEngine) -> dict[str, Any]:
         },
         "api_activity": engine.api_activity.snapshot(),
         "recent_logs": engine.logs()[-30:],
-    }
+        "paths_redacted": True,
+    })

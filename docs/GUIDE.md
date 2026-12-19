@@ -327,7 +327,7 @@ Some models answer a tool request by writing the call as text, such as fenced JS
 
 Only the first run of consecutive calls is used. Any text after it is dropped, including further calls a model invents while rambling on. Everything else is returned exactly as the engine sent it. Each request in **API activity** shows how many calls were recovered from text.
 
-With Vulcaris running, use `vulcaris diagnostics --port 4141` for aggregate activity counts and medians alongside the existing diagnostics. Pass the server's actual loopback port if it differs. When the server is unavailable or the request cannot be authenticated, the CLI reports the activity source as offline.
+With Vulcaris running, use `vulcaris diagnostics --port 4141` for aggregate activity counts and medians alongside the existing diagnostics. Pass the server's actual loopback port if it differs. When the server is unavailable or the request cannot be authenticated, the CLI reports the activity source as offline. The bundle replaces the Vulcaris folder with `<vulcaris-home>` and the home folder with `~`, keeps only the file name of other absolute paths and masks the account and computer names. It sets `paths_redacted` to `true`.
 
 ## Multi-file Python coding cases
 

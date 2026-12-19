@@ -64,7 +64,7 @@ When two files disagree, settle the rule once and let the Space remember it.
 2. For each passage, pick the file and page, choose **Show page**, select the exact words and choose **Use selected text**. Mark the passage you followed **Relied on** and the one you set aside **Overridden by this rule**.
 3. Choose **Save and approve**. Later chats in this Space receive the approved rule, and the chat notice says which decisions were used.
 
-If you change or remove a linked file, the decision shows **Needs review** and is not used until you look at it again. **Revise**, **Retire** and re-approval keep the earlier wording in **History**. **Suggest as decision** below an answer saves the model's text as a suggestion. Rewrite it and link passages before it counts. Decisions belong to one Space and are deleted with it. To try this, open the **Print shop — Daily SOP** sample.
+If you change or remove a linked file, the decision shows **Needs review** and is not used until you look at it again. **Revise**, **Retire** and re-approval keep the earlier wording in **History**. **Suggest as decision** below an answer in a Space with files saves the model's text as a suggestion. Rewrite it and link passages before it counts. Decisions belong to one Space and are deleted with it. To try this, open the **Print shop — Daily SOP** sample.
 
 ### Hand a checklist to staff
 

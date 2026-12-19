@@ -74,6 +74,8 @@ Finish or cancel queued Projects work first. Enable **Private Session** before e
 
 Use **Export redacted .md** for a draft with common sensitive patterns masked. Open it yourself and check names, identifying details, file paths and quoted text. Any file you export is a separate copy.
 
+The diagnostics bundle (`vulcaris diagnostics`) shows `<vulcaris-home>` for the Vulcaris folder and `~` for your home folder, keeps only the file name of any other path and masks your account and computer names. It still lists model file names, hardware and settings, so read it before you share it.
+
 Projects keeps prompts, replies and folder paths in a local, unencrypted database. An older backup may retain deleted threads. [Check storage and backups](../PROJECTS.md#storage-and-upgrades) before sharing a device or moving your data.
 
 ---

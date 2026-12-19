@@ -147,6 +147,10 @@ Pre-release review: Space settings dropped the image and summary presets. Saving
 
 Live check in Studio with Qwen 2.5 Coder 7B: *Every Friday at 3pm check our job tickets against our shop procedures and only use our files* became *Shop procedures · Checklist assistant*, Strict, with a Friday 15:00 review-first report. Creating it with one procedure file opened the Space, selected Strict and the checklist preset, and listed three suggested questions. *Turn our shop procedures into a checklist for today* returned the three procedure lines as quotes, each with its source. Checked at 1024px, at 420px and in dark mode. Not yet done: first-run users describing their own tasks, a model refining the plan.
 
+## First-run pass after v0.45.0
+
+Unreleased. An empty-profile walkthrough of setup, first chat, assistants, Private Session, Workflows, Power and a restart found empty-profile labels that named a model that was not installed, an imported model's full path in saved chats, and full paths and the account name in the diagnostics bundle. All are fixed and covered by a unit test or a live check. The [roadmap](ROADMAP.md#windows-pilot-checks) lists the open recommendation question.
+
 ## Evidence and handoff
 
 For each completed change, update the [active roadmap](ROADMAP.md#maintaining-this-plan) in the same commit. Record status, tested revision, scenario, build type, hardware scope, expected and actual results, limitations, restoration path and next decision. Keep raw private evidence local. Link reproducible public evidence only after review.

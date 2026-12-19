@@ -1394,7 +1394,7 @@ function renderLibraryCase() {
   if (c.recommendation) {
     const r = c.recommendation;
     const heading = document.createElement('strong');
-    heading.textContent = 'Lowest measured memory on this case · ' + r.model_id;
+    heading.textContent = 'Lowest measured memory on this case · ' + modelLabel(r.model_id);
     const evidence = document.createElement('div');
     evidence.textContent = r.count + (r.count === 1 ? ' passing run' : ' passing runs') + ' · Median peak ' + r.peak.toFixed(2) + ' GiB · Median time ' + (r.ms/1000).toFixed(2) + ' s';
     best.append(heading,evidence);
@@ -1419,7 +1419,7 @@ function renderLibraryCase() {
     const summary = document.createElement('summary');
     const vramTxt = (typeof r.peak_vram_gb === 'number' && isFinite(r.peak_vram_gb)) ? r.peak_vram_gb.toFixed(2) + ' GiB peak' : 'VRAM unmeasured';
     const verdictTxt = r.execution_available === false ? 'Sandbox unavailable' : (r.passed ? 'Passed' : 'Failed');
-    summary.textContent = verdictTxt + ' · ' + r.model_id + ' · ' + ((r.total_elapsed_ms || 0)/1000).toFixed(2) + ' s · ' + vramTxt;
+    summary.textContent = verdictTxt + ' · ' + modelLabel(r.model_id) + ' · ' + ((r.total_elapsed_ms || 0)/1000).toFixed(2) + ' s · ' + vramTxt;
     const checks = document.createElement('p');
     checks.textContent = Object.entries(r.checks || {}).map(([key,ok])=>(ok?'✓ ':'× ')+key).join(' · ');
     const answer = document.createElement('pre');
@@ -1432,7 +1432,7 @@ function renderLibraryCase() {
   for (const r of caseLibrary.community) {
     const p = document.createElement('p');
     const title = caseLibrary.cases.find(x => x.id===r.case_id)?.name || 'Private case ' + r.case_id.slice(0,10);
-    p.textContent = title + ' · ' + r.gpu + ' (' + (r.vram_gb ?? '—') + ' GiB) · ' + r.model_id + ' · ' + (r.passed ? 'Passed' : 'Failed') + ' · ' + (r.total_elapsed_ms == null ? 'time unavailable' : (r.total_elapsed_ms/1000).toFixed(2)+' s') + ' · Imported, unverified';
+    p.textContent = title + ' · ' + r.gpu + ' (' + (r.vram_gb ?? '—') + ' GiB) · ' + modelLabel(r.model_id) + ' · ' + (r.passed ? 'Passed' : 'Failed') + ' · ' + (r.total_elapsed_ms == null ? 'time unavailable' : (r.total_elapsed_ms/1000).toFixed(2)+' s') + ' · Imported, unverified';
     community.append(p);
   }
   if (!community.children.length) community.textContent = 'Import a bundle to see results from another PC.';

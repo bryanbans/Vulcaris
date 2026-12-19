@@ -379,7 +379,7 @@ const setupGuide = (() => {
     if (!current(id)) return;
     const loaded = ready(st);
     const box = panel(model.name,loaded ? 'Running locally on this PC.' :
-      st.active_model && st.active_model.id !== model.id ? 'Starting this model replaces the currently loaded model. Your chat history is preserved.' :
+      runningModel(st) && st.active_model.id !== model.id ? 'Starting this model replaces the currently loaded model. Your chat history is preserved.' :
       'Start the model to check that it loads on this PC.');
     if (st.lifecycle === 'loading') {
       status(placementComparing(st) ? 'Comparing memory settings for the first start. This can take about a minute…' :

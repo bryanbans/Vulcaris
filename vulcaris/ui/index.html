@@ -1808,6 +1808,7 @@
     #welcomeHero .setup-card{background:var(--bg-subtle);border:1px solid var(--border);padding:15px 17px;gap:8px 16px;margin:5px 0}
     .setup-card p{font-size:13px;color:var(--text-secondary)}
     [data-workspace=basic] #setupConfig{display:none}
+    [data-workspace=basic] .power-only{display:none!important}
     .start-switch{display:flex;gap:20px;border-bottom:1px solid var(--border)}
     .start-switch button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 0 11px;font:inherit;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
     .start-switch button[aria-pressed=true],.start-switch button:hover{border-color:var(--accent);color:var(--accent-text)}
@@ -3925,7 +3926,7 @@
 
       await loadModels();
       const installed = allModels.map(row => row.model).filter(model => model.local_path);
-      selectedModelId = entryForStatus(status)?.model.id || (cfg.setup_complete && installed.find(model => model.id === cfg.default_model)?.id)
+      selectedModelId = (runningModel(status) && entryForStatus(status)?.model.id) || (cfg.setup_complete && installed.find(model => model.id === cfg.default_model)?.id)
         || installed.find(model => model.id === recommendedId)?.id || installed[0]?.id || recommendedId;
 
       renderHardware(hw, cfg);
@@ -3951,10 +3952,13 @@
       });
 
       document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !byId('tunePopover').classList.contains('hidden')) {
-          closeAllMenus();
-          byId('tuneToggle').focus();
-        }
+        if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+        // Any open header menu closes on Escape and returns focus to the button that opened it.
+        const open = [['tunePopover', '#tuneToggle'], ['airlockPopover', '#airlockPillWrap > button'],
+          ['modelDropdown', '#modelPillWrap button']].find(([id]) => byId(id) && !byId(id).classList.contains('hidden'));
+        if (!open) return;
+        closeAllMenus();
+        document.querySelector(open[1])?.focus();
       });
       document.addEventListener('click', e => {
         if (!document.getElementById('modelPillWrap').contains(e.target) &&
@@ -4272,6 +4276,12 @@
     function normPath(path) { return String(path || '').replace(/\//g, '\\').toLowerCase(); }
 
     // The running model may be listed under another ID, for example a catalog entry for the same file.
+    // Before an engine runs, the status names the catalog default, which may not be installed.
+    function runningModel(st) {
+      const up = st?.backend_mode === 'llama-server' || st?.lifecycle === 'loading' || launchInProgress || demoModelId;
+      return up ? st?.active_model || null : null;
+    }
+
     function entryForStatus(st) {
       const active = st?.active_model;
       if (!active) return null;
@@ -4292,8 +4302,8 @@
       const m = entry.model;
       const shortName = m.name.replace(/\s+Instruct$/i, '');
       document.getElementById('headerModelLabel').textContent =
-        latestStatus?.active_model && byId('setupWizard').open
-          ? latestStatus.active_model.name.replace(/\s+Instruct$/i, '')
+        runningModel(latestStatus) && byId('setupWizard').open
+          ? runningModel(latestStatus).name.replace(/\s+Instruct$/i, '')
           : !m.local_path && !demoModelId ? 'Choose model' : shortName;
 
       const dd = document.getElementById('modelDropdown');
@@ -5210,7 +5220,7 @@
         if (!first || localStorage.getItem(key)) return;
         localStorage.setItem(key, '1');
         showActionBanner(`Vulcaris ${info.app}${info.build ? ' with engine ' + info.build : ''} is running. ` +
-          `Your last benchmark of ${first.model_id} was on ${first.app}. Run it again to check nothing got slower.`,
+          `Your last benchmark of ${modelLabel(first.model_id)} was on ${first.app}. Run it again to check nothing got slower.`,
           'Open Benchmark My PC', () => {
             byId('statusBanner').classList.add('hidden');
             switchView('benchmark');
@@ -5263,7 +5273,11 @@
       const sName = document.getElementById('sidebarModelName');
       const sSub = document.getElementById('sidebarModelSub');
       const hint = document.getElementById('composerRuntimeHint');
-      const mName = st.active_model?.name?.replace(/\s+Instruct$/i, '') || 'No model loaded';
+      // Outside a live engine the status still names the catalog default, which may not be installed.
+      const idleModel = [selectedEntry()?.model, st.active_model, ...allModels.map(row => row.model)]
+        .find(model => model?.local_path);
+      const shownModel = runningModel(st) || idleModel;
+      const mName = shownModel?.name?.replace(/\s+Instruct$/i, '') || 'No model installed';
       const meas = st.active_model ? savedProfilesByModel[st.active_model.id] : null;
       const speedSnippet = (meas && meas.status === 'passed' && meas.warm_tok_per_sec) ? ` · ${meas.warm_tok_per_sec} tok/s` : '';
 
@@ -5289,7 +5303,7 @@
       } else {
         dot.className = 'live-dot demo';
         hdrDot.style.background = 'var(--ssd)';
-        sSub.textContent = demoModelId ? 'Demo · Sample responses' : 'Local model not started';
+        sSub.textContent = demoModelId ? 'Demo · Sample responses' : shownModel ? 'Local model not started' : 'Open the setup wizard to add one';
         hint.textContent = demoModelId ? 'Demo · Sample responses' :
           hwInfo?.llama_server_path && allModels.some(x => x.model.local_path) ? 'Model idle' : 'Setup needed';
       }
@@ -6723,7 +6737,7 @@
             <button type="button" class="chat-item-title">${escapeHtml(c.title || 'Untitled chat')}</button>
             <span class="chat-item-time">${formatShortTime(c.updated_at)}</span>
           </div>
-          <div class="chat-item-sub">${escapeHtml(c.model_id || selectedModelId || 'Local chat')}</div>
+          <div class="chat-item-sub">${escapeHtml(modelLabel(c.model_id || selectedModelId) || 'Local chat')}</div>
           <button class="chat-del-btn" title="Delete conversation">×</button>
         `;
         div.querySelector('.chat-del-btn').setAttribute('aria-label','Delete conversation ' + (c.title || 'Untitled chat'));
@@ -6779,7 +6793,8 @@
         setTimeout(() => b.textContent = 'Copy', 1200);
       });
       add('Pin to Brief', 'Save this answer (or highlighted text) to your Working Brief', () => pinTextToBrief(acc));
-      if (activeSpace?.id) {
+      // Decisions link passages and staff copies withhold file values, so both need files in this Space.
+      if (activeSpace?.id && (activeSpace.sources || []).length) {
         add('Suggest as decision', 'Save this answer (or highlighted text) as a suggestion you can rewrite and approve',
           () => decisionsPanel.suggest(picked()));
         add('Prepare staff copy', 'Review this answer as a checklist for staff, without private amounts', () => staffCopy.create(acc));
@@ -7163,7 +7178,9 @@
 
     function modelLabel(id) {
       const model = allModels.find(row => row.model.id === id)?.model;
-      return model ? model.name.replace(/ Instruct$/i, '') : id;
+      if (model) return model.name.replace(/ Instruct$/i, '');
+      // An imported model's id is its file path: show the file name, never the folder.
+      return String(id || '').startsWith('local:') ? String(id).split(/[\\/]/).pop().replace(/\.gguf$/i, '') : id;
     }
 
     let preparingSources = false;
@@ -7397,9 +7414,14 @@
       const footer = document.createElement('div');
       footer.className = 'msg-footer';
       const attribution = document.createElement('span');
-      attribution.textContent = modelLabel(runModelId) +
-        (promptUsage ? ' · ' + promptUsage.toLocaleString() + ' prompt tokens' : '');
+      attribution.textContent = modelLabel(runModelId);
       footer.appendChild(attribution);
+      if (promptUsage) {
+        const usage = document.createElement('span');
+        usage.className = 'power-only';
+        usage.textContent = ' · ' + promptUsage.toLocaleString() + ' prompt tokens';
+        attribution.appendChild(usage);
+      }
       appendAnswerActions(footer, acc, chatHistory.filter(m => m.role === 'user').at(-1));
 
       const secondBtn = document.createElement('button');
