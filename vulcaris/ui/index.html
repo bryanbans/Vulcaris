@@ -7512,7 +7512,7 @@
             sourceNotice();
           }
           if (recall && memoryPanel.current(recall)) await memoryPanel.recall();
-        } catch (error) { if (session === chatId) sourceNotice(error.message); return; }
+        } catch (error) { if (session === chatId) sourceNotice(error.message, error.action); return; }
         finally { preparingSources = false; byId('sendBtn').disabled = false; }
       }
       if (session !== chatId || spaceId !== activeSpace?.id || (folderRefs.length && airlockState.ephemeral_mode)) return;

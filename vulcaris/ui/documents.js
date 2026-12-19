@@ -14,8 +14,30 @@ function updateReserveNote(free) {
     Number(free).toFixed(1) + ' GiB free now' + (goal && free < goal ? ' · Below target. Reduce GPU offload or close another GPU app.' : '.');
 }
 
-function sourceNotice(message = '') {
-  byId('sourceNotice').textContent = message;
+function sourceNotice(message = '', action = null) {
+  const box = byId('sourceNotice');
+  box.textContent = message;
+  if (!action) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn';
+  btn.style.cssText = 'margin-left:8px;padding:2px 10px;font-size:12px';
+  btn.textContent = action.label;
+  btn.onclick = action.run;
+  box.append(' ', btn);
+}
+
+// A way forward when an image needs a model that reads images.
+function imageModelAction() {
+  const vm = allModels.map(r => r.model).find(m => m.local_path && m.capabilities.includes('vision')
+    && (!m.mmproj_filename || m.local_mmproj_path));
+  if (vm) return {label: 'Use ' + vm.name.replace(/\s+Instruct$/i, ''), run: () => {
+    selectedModelId = vm.id;
+    renderModelSelectors();
+    sourceNotice(vm.name.replace(/\s+Instruct$/i, '') + ' is selected. Send again when ready.');
+  }};
+  return {label: 'Set up a model for images', run: () => setupGuide.open({task: 'vision',
+    reason: 'Reading images needs a model that reads them.'})};
 }
 
 async function localRequest(path, body) {
@@ -987,8 +1009,9 @@ async function readyForSources(images) {
   const model = status.active_model?.id === selectedModelId ? status.active_model
     : allModels.map(row => row.model).find(m => m.id === selectedModelId);
   if (images && !model?.capabilities.includes('vision'))
-    throw Error('Manual mode keeps your model. Select a vision model or choose Automatic for images.');
-  if (!model?.local_path) throw new Error('Open Models and download ' + (images ? 'a vision model and its projector.' : 'a local model.'));
+    throw Object.assign(Error('Manual mode keeps your model, and it does not read images.'), {action: imageModelAction()});
+  if (!model?.local_path) throw Object.assign(new Error('Open Models and download ' + (images ? 'a vision model and its projector.' : 'a local model.')),
+    images ? {action: imageModelAction()} : {});
   if (status.active_model?.id !== model.id || ['idle', 'error'].includes(status.lifecycle) || status.active_plan?.reserve_gb !== reserveValue() || status.backend_mode === 'demo') {
     selectedModelId = model.id;
     renderModelSelectors();
