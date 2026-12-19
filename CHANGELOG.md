@@ -2,7 +2,7 @@
 
 [Windows releases](https://github.com/bryanbans/Vulcaris/releases) · [Setup and verification](docs/guide/start.md) · [Test evidence](docs/ROADMAP-EVIDENCE.md)
 
-## Unreleased
+## [0.45.1](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.1)
 
 - Before any model is installed, the sidebar and header no longer name a model you don't have. They say **No model installed** and point to the setup wizard. Setup's test step no longer says it will replace a loaded model when nothing is loaded, and a model you add from a GGUF file shows up at once.
 - Saved chats, case results and Optimize My PC name a model you added from a GGUF file by its file name, not its full folder path.
