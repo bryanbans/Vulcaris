@@ -4,7 +4,7 @@
 
 [Now: ready for first users](#now-ready-for-first-users) · [Pilot development](#pilot-development-priorities) · [Next Windows iteration](#next-windows-iteration) · [Recent releases](#recent-releases) · [Delivery order](#delivery-order) · [Windows release criteria](#windows-release-criteria) · [Long-term expansion](#long-term-expansion) · [Validation procedures](ROADMAP-VALIDATION.md)
 
-This is the authoritative product plan. The [Windows release](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.0) is **v0.45.0**. The [Windows context study](GUIDE.md#long-context-accuracy-and-capacity) shipped in v0.18.0. Milestones describe outcomes and dependencies. They do not promise release dates.
+This is the authoritative product plan. The [Windows release](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.1) is **v0.45.1**. The [Windows context study](GUIDE.md#long-context-accuracy-and-capacity) shipped in v0.18.0. Milestones describe outcomes and dependencies. They do not promise release dates.
 
 ## Product commitments
 
@@ -63,9 +63,13 @@ Before adding another featured example, ask first-time users which job they woul
 
 ### Windows pilot checks
 
-Packaged Studio access checks, saved chats, Projects, local inference and document extraction passed on the development PC. The Windows release workflow now checks a clean installation and upgrade from v0.44.0 on a fresh hosted runner. Independent Windows 10 and 11 user testing remains open.
+Packaged Studio access checks, saved chats, Projects, local inference and document extraction passed on the development PC. The Windows release workflow now checks a clean installation and upgrade from v0.45.0 on a fresh hosted runner. Independent Windows 10 and 11 user testing remains open.
 
-**First-run pass after v0.45.0 (unreleased).** A source walkthrough on the development PC started from an empty profile with no engine. It covered leaving setup partway, a message and an assistant before setup, adding the engine, importing a GGUF in the wizard, the test reply and first chat, an assistant reply, Private Session, Workflows with an empty Space, Power, a restart as a returning user and 420px. Fixed: the sidebar, header and setup test step treated the catalog default as a loaded model on an empty profile. Saved chats showed an imported model's full path. The diagnostics bundle kept full paths and the account name. File-only answer actions appeared in a Space without files. Escape did not close the privacy menu. The everyday-chat suggestion on 12 and 16 GiB was DeepSeek-R1 Distill 14B, a reasoning model picked by size alone. The catalog now marks it `reasoning`, and chat ranks direct-answer models after fit and support, so 12 and 16 GiB get Gemma 3 12B Vision. Coding and other sizes are unchanged (simulated budgets in unit tests). Live check, one run on the RTX 5070 Ti from a second empty profile: the wizard suggested Gemma at 9.4 GB, full GPU. A pause at 8.2% resumed from there, then download and verification completed. It loaded in about 5 s, answered the test prompt, and the 15-minute one-pan example streamed in 12.2 s with first text after 127 ms and no reasoning preamble. Not checked: physical 12 GiB cards and answer quality beyond that example.
+**First-run pass after v0.45.0, released in v0.45.1.** A source walkthrough on the development PC started from an empty profile with no engine. It covered leaving setup partway, a message and an assistant before setup, adding the engine, importing a GGUF in the wizard, the test reply and first chat, an assistant reply, Private Session, Workflows with an empty Space, Power, a restart as a returning user and 420px. Fixed: the sidebar, header and setup test step treated the catalog default as a loaded model on an empty profile. Saved chats showed an imported model's full path. The diagnostics bundle kept full paths and the account name. File-only answer actions appeared in a Space without files. Escape did not close the privacy menu. The everyday-chat suggestion on 12 and 16 GiB was DeepSeek-R1 Distill 14B, a reasoning model picked by size alone. The catalog now marks it `reasoning`, and chat ranks direct-answer models after fit and support, so 12 and 16 GiB get Gemma 3 12B Vision. Coding and other sizes are unchanged (simulated budgets in unit tests). Live check, one run on the RTX 5070 Ti from a second empty profile: the wizard suggested Gemma at 9.4 GB, full GPU. A pause at 8.2% resumed from there, then download and verification completed. It loaded in about 5 s, answered the test prompt, and the 15-minute one-pan example streamed in 12.2 s with first text after 127 ms and no reasoning preamble. Not checked: physical 12 GiB cards and answer quality beyond that example.
+
+### Changes in v0.45.1
+
+Setup suggests a direct-answer model for everyday chat, Gemma 3 12B Vision on 12 and 16 GB cards instead of the DeepSeek-R1 reasoning model. Before setup, the app no longer names a model that is not installed. The diagnostics bundle and saved chats no longer show your folders, account or computer name. See the [0.45.1 changelog](../CHANGELOG.md) and the [release checks](ROADMAP-EVIDENCE.md#windows-0451-release-checks).
 
 ### Changes in v0.45.0
 
@@ -121,6 +125,7 @@ These engineering investigations support the [pilot priorities](#pilot-developme
 
 Each entry links to its method and results. Earlier milestones are in the [evidence record](ROADMAP-EVIDENCE.md) and the [engineering reference](ROADMAP-REFERENCE.md).
 
+- [v0.45.1](ROADMAP-EVIDENCE.md#windows-0451-release-checks) suggests a direct-answer chat model, fixes empty-profile labels and keeps folders and account names out of diagnostics.
 - [v0.45.0](ROADMAP-EVIDENCE.md#windows-0450-release-checks) creates an AI assistant from one plain description and sets up the model it needs.
 - [v0.44.0](ROADMAP-EVIDENCE.md#windows-0440-release-checks) turns corrections into local checks and checks a performance profile before switching, with a restorable previous setup.
 - [v0.43.0](ROADMAP-EVIDENCE.md#windows-0430-release-checks) explains setup choices, adds benchmark report cards and two-model comparison, and adds owner decisions and reviewed staff copies in Spaces.

@@ -8,7 +8,7 @@
 
 ### Windows desktop
 
-1. [Download the Windows x64 installer or ZIP](https://github.com/bryanbans/Vulcaris/releases/latest) and [verify the checksum](guide/start.md#verify-the-windows-download). Version 0.45.0 is unsigned.
+1. [Download the Windows x64 installer or ZIP](https://github.com/bryanbans/Vulcaris/releases/latest) and [verify the checksum](guide/start.md#verify-the-windows-download). Version 0.45.1 is unsigned.
 2. Select **Install and open** or extract the ZIP and open **Vulcaris.exe**. [Upgrade and uninstall](guide/start.md#upgrade-or-uninstall).
 3. Ask a question or use **+** to attach a file. To replay setup, open the [five-step setup wizard](guide/start.md#setup-wizard) in the sidebar.
 

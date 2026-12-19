@@ -61,9 +61,9 @@ We tried it with two notes from a food drive. **Both assignments and both deadli
 ## Get started on Windows
 
 <p align="center">
-  <a href="https://github.com/bryanbans/Vulcaris/releases/download/v0.45.0/Vulcaris-0.45.0-windows-x64-setup.exe"><img src="docs/images/get-windows.png" width="256" height="48" alt="Download Vulcaris 0.45.0 for Windows x64"></a><br>
-  <strong>v0.45.0</strong> ·
-  <a href="https://github.com/bryanbans/Vulcaris/releases/download/v0.45.0/Vulcaris-0.45.0-windows-x64.zip">Portable ZIP</a>
+  <a href="https://github.com/bryanbans/Vulcaris/releases/download/v0.45.1/Vulcaris-0.45.1-windows-x64-setup.exe"><img src="docs/images/get-windows.png" width="256" height="48" alt="Download Vulcaris 0.45.1 for Windows x64"></a><br>
+  <strong>v0.45.1</strong> ·
+  <a href="https://github.com/bryanbans/Vulcaris/releases/download/v0.45.1/Vulcaris-0.45.1-windows-x64.zip">Portable ZIP</a>
 </p>
 
 > **Before installing**, [verify your download](docs/guide/start.md#verify-the-windows-download). The Windows installer and executables are unsigned, so Windows may show an unknown-publisher warning.

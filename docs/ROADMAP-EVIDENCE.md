@@ -780,6 +780,16 @@ The locally built installer also passed a disposable 0.41.0 → 0.42.0 → 0.42.
 
 The runner and local build had different archive and executable hashes. All 78 non-executable ZIP entries matched byte for byte. The two executables had matching extracted resources and Python code objects (809 desktop modules, 479 CLI modules and 155 base library entries per executable). The publisher signature covers the local Windows checksum file. The executables and installer are unsigned.
 
+## Windows 0.45.1 release checks
+
+Published v0.45.1 at `cfad508`. The Windows installer and ZIP come from the [Windows release build](https://github.com/bryanbans/Vulcaris/actions/runs/50542578434) on a fresh Windows Server 2022 runner at that commit, which installed and started 0.45.1, uninstalled it, installed the published 0.45.0 and upgraded to 0.45.1. The wheel and sdist come from the [Python release packages](https://github.com/bryanbans/Vulcaris/actions/runs/50542576506) run at the same commit. All 281 sdist files and all 107 `vulcaris/` files in the wheel match `git show cfad508` byte for byte. 568 source tests passed on the development PC from a fresh isolated home.
+
+On the development PC (Windows 11, RTX 5070 Ti), the published 0.45.0 installer and then the runner's 0.45.1 installer were installed silently into a scratch folder. Both versions were present, and all 80 installed 0.45.1 files matched the ZIP. The uninstaller removed the whole installation folder.
+
+**Installed build with existing data.** The installed 0.45.1 Studio opened a profile created by the source build, with setup done, one saved chat and Gemma 3 12B Vision downloaded. It reported 0.45.1, kept the chat, suggested Gemma for everyday chat, and produced a diagnostics bundle with `paths_redacted` and no user or computer name. Gemma loaded and answered *What is 17 times 23?* with 391. Development checks, including the empty-profile walkthrough and the paused and resumed Gemma download, are in the [roadmap](ROADMAP.md#windows-pilot-checks).
+
+The signed `windows-SHA256SUMS.txt` verified with the update key, and an altered copy was rejected. All seven published files matched the staged files byte for byte. Against the published release, the updater's release and signature checks, run with the installed version set to 0.45.0, offered v0.45.1 and verified the downloaded installer. With the version set to 0.45.1 it offered nothing. The executables and installer are unsigned. ZIP SHA-256 `881dd949…`, installer `febfed63…`, wheel `20b5df62…`, sdist `f0fdd1ce…`.
+
 ## Windows 0.45.0 release checks
 
 Published v0.45.0 at `cfabc2c`. The Windows installer and ZIP come from the [Windows release build](https://github.com/bryanbans/Vulcaris/actions/runs/50520881106) on a fresh Windows Server 2022 runner at that commit. The runner installed and started 0.45.0, uninstalled it, installed the published 0.44.0 and upgraded to 0.45.0, keeping a saved chat and the config unchanged and adding the previous-version shortcut. The wheel and sdist come from the [Python release packages](https://github.com/bryanbans/Vulcaris/actions/runs/50520881949) run at the same commit. All 279 sdist files and all 107 `vulcaris/` files in the wheel match `git show cfabc2c` byte for byte. 564 source tests passed on the runner and locally.
