@@ -572,7 +572,111 @@ const nativeBench = (() => {
       ? 'Review the baseline and retest below. This comparison is for your own records. Only standalone baselines are accepted on the community form.'
       : 'Review before sharing. Device names, paths and conversations are excluded. GitHub submissions are public.';
     el('JSON').textContent = JSON.stringify(r.preset ? {baseline:previous,tuned:r} : r,null,2);
+    card.show(r.preset ? null : r);
   }
+  // A result card drawn on this PC from the allowlisted report plus hardware model names only.
+  const card = (() => {
+    let report = null, info = null, blob = null, lines = [], wired = false, drawn = 0;
+    const W = 1200, H = 630;
+    const PLACES = {gpu_only: 'Full GPU', hybrid_gpu_ram: 'GPU and system memory', cpu_ram: 'CPU only',
+                    tiered_gpu_ram_ssd: 'GPU, memory and disk'};
+    const pretty = v => PLACES[v] || String(v || '').replace(/_/g,' ').replace(/^./, c => c.toUpperCase());
+    async function details() {
+      if (info) return info;
+      const [hw, ver] = await Promise.all([fetch('/api/hardware').then(r => r.json()).catch(() => ({})),
+                                           fetch('/api/update-check').then(r => r.json()).catch(() => ({}))]);
+      info = {gpu: hw.gpu_name && hw.gpu_backend !== 'cpu' ? hw.gpu_name : null, cpu: hw.cpu_name || null,
+              app: ver.app || null, build: ver.build || null};
+      return info;
+    }
+    function text(r, names) {
+      const model = (allModels.find(m => m.model.id === r.model_id)?.model.name || r.model_id).replace(/\s+Instruct$/i, '');
+      const run = r.duration_s ? (r.duration_s/60)+'-minute run' : 'Quick baseline, one run';
+      const gpu = r.detected_vram_gib ? `${names && info.gpu ? info.gpu + ' · ' : 'GPU · '}${fmt(r.detected_vram_gib)} GB VRAM` : 'No GPU used';
+      const cpu = `${names && info.cpu ? info.cpu.replace(/\s+\d+-Core Processor$/i,'') + ' · ' : ''}${r.ram_gib} GB RAM · ${r.os}`;
+      const cache = r.kv_quant === 'f16' ? 'FP16' : String(r.kv_quant || '').toUpperCase();
+      return {model, speed: fmt(r.decode_tok_s), run,
+        stats: [['First token', fmt(r.first_token_ms)+' ms'], ['Model load', fmt(r.load_s)+' s'],
+                ['Chat checks', r.chat_checks_passed+' / '+r.chat_checks_total]],
+        hardware: [gpu, cpu],
+        settings: `${pretty(r.placement)} · ${Number(r.context_length).toLocaleString()}-token context · ${cache} cache · ${r.threads} threads`,
+        footer: [run, info.app ? 'Vulcaris '+info.app : 'Vulcaris', info.build ? 'llama.cpp '+info.build : null,
+                 new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'})].filter(Boolean).join(' · ')};
+    }
+    function draw(t) {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      const css = getComputedStyle(document.documentElement);
+      const accent = css.getPropertyValue('--accent').trim() || '#c2521f';
+      const font = (w, px) => `${w} ${px}px "Segoe UI", system-ui, sans-serif`;
+      g.fillStyle = '#fbf8f4'; g.fillRect(0,0,W,H);
+      g.fillStyle = accent; g.fillRect(0,0,W,10);
+      g.fillStyle = '#1d2327'; g.font = font(700,26); g.fillText('Vulcaris', 64, 74);
+      g.fillStyle = '#5b666c'; g.font = font(400,22); g.fillText('Local AI on this PC · measured, not estimated', 190, 74);
+      g.fillStyle = '#1d2327'; g.font = font(650,44);
+      let model = t.model; while (g.measureText(model).width > W - 128 && model.length > 4) model = model.slice(0,-2);
+      g.fillText(model === t.model ? model : model+'…', 64, 150);
+      g.fillStyle = accent; g.font = font(750,120); g.fillText(t.speed, 60, 290);
+      const sw = g.measureText(t.speed).width;
+      g.fillStyle = '#1d2327'; g.font = font(600,34); g.fillText('tokens/s', 76 + sw, 290);
+      g.fillStyle = '#5b666c'; g.font = font(400,22); g.fillText('median writing speed', 76 + sw, 254);
+      t.stats.forEach(([label, value], i) => {
+        const x = 64 + i * 260;
+        g.fillStyle = '#5b666c'; g.font = font(400,22); g.fillText(label, x, 360);
+        g.fillStyle = '#1d2327'; g.font = font(650,36); g.fillText(value, x, 402);
+      });
+      g.fillStyle = '#e6e0d8'; g.fillRect(64, 440, W - 128, 2);
+      g.fillStyle = '#1d2327'; g.font = font(600,26);
+      t.hardware.forEach((line, i) => g.fillText(line, 64, 486 + i * 36));
+      g.fillStyle = '#5b666c'; g.font = font(400,21); g.fillText(t.settings, 64, 570);
+      g.font = font(400,19); g.fillText(t.footer, 64, 604);
+      g.textAlign = 'right'; g.fillText('github.com/bryanbans/Vulcaris', W - 64, 604);
+      return c;
+    }
+    async function render() {
+      const id = ++drawn;
+      const t = text(report, el('CardNames').checked);
+      lines = [`${t.model}: ${t.speed} tokens/s median writing speed`, t.stats.map(s => s.join(' ')).join(' · '),
+               ...t.hardware, t.settings, t.footer, 'Measured with Vulcaris Benchmark My PC · github.com/bryanbans/Vulcaris'];
+      const canvas = draw(t);
+      const out = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (id !== drawn) return;
+      blob = out;
+      URL.revokeObjectURL(el('CardImg').src);
+      el('CardImg').src = URL.createObjectURL(blob);
+      el('CardImg').alt = 'Result card: ' + lines.slice(0, 3).join('. ');
+    }
+    function wire() {
+      wired = true;
+      el('CardNames').onchange = render;
+      el('CardSave').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vulcaris-result-'+report.model_id+'.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      };
+      el('CardCopy').onclick = async () => {
+        try { await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]); el('CardStatus').textContent = 'Image copied.'; }
+        catch { el('CardStatus').textContent = 'Copying images is not available here. Use Save image.'; }
+      };
+      el('CardText').onclick = async () => {
+        try { await navigator.clipboard.writeText(lines.join('\n')); el('CardStatus').textContent = 'Text copied.'; }
+        catch { el('CardStatus').textContent = 'Copying is not available here.'; }
+      };
+    }
+    return {
+      async show(r) {
+        report = r && !r.phases && r.decode_tok_s ? r : null;
+        el('Card').hidden = !report;
+        if (!report) return;
+        if (!wired) wire();
+        el('CardStatus').textContent = '';
+        await details();
+        await render();
+      },
+    };
+  })();
   function screening(screen) {
     el('Screen').hidden = !screen;
     el('Arms').replaceChildren();

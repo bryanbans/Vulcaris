@@ -1859,6 +1859,9 @@
     .st-checks li.bad::before{content:"!";color:var(--st-warn);font-weight:800;width:10px;text-align:center}
     .st-detail h4{margin:0;font-size:13px;color:var(--text-secondary);font-weight:600}
     .st-saved{display:grid;gap:8px;margin-top:14px}
+    .bench-card{display:grid;gap:8px;margin:6px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+    .bench-card h4{margin:0;font-size:14px}.bench-card img{width:100%;max-width:600px;border:1px solid var(--border);border-radius:10px}
+    .bench-card-opt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-secondary)}
     html.arena-blind #sidebarModelName,html.arena-blind #sidebarModelSub,html.arena-blind #headerModelLabel,html.arena-blind #statusBanner{filter:blur(6px);user-select:none}
     .ar-card{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--bg-card);display:grid;gap:10px}
     .ar-pick{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--text-secondary)}
@@ -3081,6 +3084,18 @@
               <p id="benchMemory"></p>
               <details id="benchReview">
                 <summary id="benchSummary">Save or share results</summary>
+                <section id="benchCard" class="bench-card" aria-label="Result card" hidden>
+                  <h4>Result card</h4>
+                  <p class="st-note">A picture of this run to post or send. It shows measured results, the model and your hardware models, and nothing else. It is made on this PC and goes nowhere until you save or copy it.</p>
+                  <img id="benchCardImg" alt="">
+                  <label class="bench-card-opt"><input type="checkbox" id="benchCardNames" checked> Show GPU and CPU model names</label>
+                  <div class="st-actions">
+                    <button type="button" class="btn primary" id="benchCardSave">Save image</button>
+                    <button type="button" class="btn" id="benchCardCopy">Copy image</button>
+                    <button type="button" class="btn" id="benchCardText">Copy as text</button>
+                    <span id="benchCardStatus" class="st-progress" role="status"></span>
+                  </div>
+                </section>
                 <p id="benchPrivacy">Review the report below. Device names, file paths and conversations are excluded. Saving creates a local copy. Posting to GitHub makes your submission public.</p>
                 <pre id="benchJSON" tabindex="0"></pre>
                 <div class="optHeading">

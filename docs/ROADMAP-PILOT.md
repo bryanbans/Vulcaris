@@ -135,6 +135,7 @@ Reuse [community_bench.py](../vulcaris/community_bench.py), [feedback.py](../vul
 - [ ] Include approved hardware and software versions, model and settings, case revision, check counts, timing, measured memory, failures and physical versus simulated status. Clearly label CPU-only runs on a GPU machine.
 - [ ] Use an allowlist. Test with recognizable fake usernames, filenames, paths, machine identifiers, prompts, answers, private model names and secrets. Confirm none appear in the ordinary report, clipboard text or image metadata.
 - [ ] Verify cancel produces no export and Offline Lock permits local preview without remote traffic. Imported results stay unverified and cannot influence local recommendations. Keep runnable custom bundles behind their separate explicit disclosure.
+- [x] **Result card, unreleased.** Benchmark My PC draws a 1200×630 PNG from the allowlisted Quick baseline report plus the GPU and CPU model names, which can be turned off. It shows measured values only, keeps a missed check visible and names the run, app and engine versions and month. It is made locally and leaves the PC only by Save or Copy. Checked live on the RTX 5070 Ti with Qwen 2.5 Coder 7B: the PNG holds only IHDR, IDAT and IEND chunks, and hiding names removed both from the image and its text.
 - [ ] Request physical 8 and 12 GiB cards, laptops, integrated graphics, AMD and Intel results. Keep simulation, repeat runs, maintainer results and preview-platform interest separate. A public leaderboard can wait.
 
 ## Create my AI assistant (Basic mode)
