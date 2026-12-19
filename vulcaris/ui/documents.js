@@ -3706,11 +3706,14 @@ const scanTable = (() => {
     if (busy || !table) return;
     const pending = table.rows.filter(r => r.status === 'pending' || r.status === 'error');
     if (!pending.length) return render();
+    if (activeAbort || launchInProgress || preparingSources || modelArena.busy)
+      return showError('Wait for the current task to finish first.');
     busy = true; stopAsked = false;
     showError('');
     render();
     try {
       const model = await ensureModel();
+      preparingSources = true;
       for (const [i, row] of pending.entries()) {
         if (stopAsked) break;
         $('stProgress').textContent = `Reading ${i + 1} of ${pending.length}: ${row.name}`;
@@ -3728,6 +3731,7 @@ const scanTable = (() => {
       showError(err.message);
     } finally {
       busy = false;
+      preparingSources = false;
       render();
     }
   }
@@ -4089,6 +4093,236 @@ const scanTable = (() => {
       if (!table) renderSaved();
     },
     leave() { $('stDetail')?.querySelectorAll('.st-mark.on').forEach(m => m.classList.remove('on')); },
+    get busy() { return busy; },
+  };
+})();
+
+// Model arena: two installed models answer the same prompt; the owner votes before seeing names.
+const modelArena = (() => {
+  const $ = id => byId(id);
+  const TASKS = {all: 'All', everyday: 'Everyday', reasoning: 'Reasoning', coding: 'Coding', documents: 'Documents'};
+  let board = null, tab = 'all', round = null, busy = false, abort = null, wired = false;
+
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const installed = () => allModels.map(r => r.model).filter(m => m.local_path);
+  const name = id => { const m = allModels.find(r => r.model.id === id)?.model; return m ? (m.name || '').replace(/\s+Instruct$/i, '') || modelLabel(id) : modelLabel(id); };
+  const visible = text => String(text || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim();
+
+  async function api(body) { return localRequest('/api/arena', body); }
+
+  function fillPickers() {
+    const models = installed();
+    const a = $('arModelA'), b = $('arModelB');
+    const keepA = a.value, keepB = b.value;
+    for (const sel of [a, b]) sel.replaceChildren(...models.map(m => new Option(name(m.id), m.id)));
+    const enough = models.length >= 2;
+    $('arNeed').hidden = enough;
+    $('arNeed').replaceChildren();
+    if (!enough) {
+      $('arNeed').append(models.length ? 'Install a second model to compare. ' : 'Install two models to compare. ');
+      const open = node('button', 'btn', 'Open Models'); open.type = 'button'; open.onclick = () => switchView('models');
+      $('arNeed').append(open);
+    }
+    if (!enough) { $('arGo').disabled = true; return; }
+    const first = models.find(m => m.id === keepA) || models.find(m => m.id === selectedModelId) || models[0];
+    a.value = first.id;
+    b.value = (models.find(m => m.id === keepB && m.id !== first.id) || models.find(m => m.id !== first.id)).id;
+    $('arGo').disabled = busy;
+  }
+
+  async function generate(modelId, prompt, side) {
+    selectedModelId = modelId;
+    renderModelSelectors();
+    $('arStatus').textContent = `Loading the model for Answer ${side}…`;
+    await readyForSources(false);
+    preparingSources = true;
+    $('arStatus').textContent = `Answer ${side} is writing…`;
+    const body = $('arBody' + side);
+    const t0 = performance.now();
+    let first = null, text = '', tokens = null;
+    abort = new AbortController();
+    const resp = await fetch('/v1/chat/completions', {
+      method: 'POST', signal: abort.signal,
+      headers: {'Content-Type': 'application/json', 'X-Vulcaris-Client': 'desktop'},
+      body: JSON.stringify({model: modelId, stream: true, max_tokens: 1200, stream_options: {include_usage: true},
+                            messages: [{role: 'user', content: prompt}]}),
+    });
+    if (!resp.ok) throw Error((await resp.text()) || 'The model stopped.');
+    const reader = resp.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line.startsWith('data:') || line === 'data: [DONE]') continue;
+        try {
+          const obj = JSON.parse(line.slice(5).trim());
+          const delta = obj.choices?.[0]?.delta || {};
+          if ((delta.content || delta.reasoning_content) && first === null) first = (performance.now() - t0) / 1000;
+          if (delta.content) { text += delta.content; renderFormattedInto(body, visible(text) || '…'); }
+          if (obj.usage?.completion_tokens) tokens = obj.usage.completion_tokens;
+        } catch {}
+      }
+    }
+    if (!visible(text)) body.textContent = 'No answer text.';
+    return {model_id: modelId, seconds: (performance.now() - t0) / 1000, first_token_seconds: first, tokens};
+  }
+
+  async function compare() {
+    const prompt = $('arPrompt').value.trim();
+    const a = $('arModelA').value, b = $('arModelB').value;
+    $('arError').textContent = '';
+    if (!prompt) return $('arError').textContent = 'Write a prompt or pick an example.';
+    if (a === b) return $('arError').textContent = 'Choose two different models.';
+    if (busy || activeAbort || launchInProgress || preparingSources || scanTable.busy)
+      return $('arError').textContent = 'Wait for the current task to finish first.';
+    // Positions are shuffled so the order you picked says nothing about which answer is which.
+    const order = Math.random() < 0.5 ? [a, b] : [b, a];
+    const previous = selectedModelId;
+    round = {prompt, order, answers: [], voted: null};
+    busy = true;
+    document.documentElement.classList.add('arena-blind');
+    render();
+    for (const i of [1, 2]) { $('arBody' + i).replaceChildren(); $('arMeta' + i).textContent = ''; $('arBody' + i).closest('.ar-answer').classList.remove('won'); }
+    try {
+      for (const [i, id] of order.entries()) round.answers.push(await generate(id, prompt, i + 1));
+      $('arStatus').textContent = 'Both answers are in. Vote to see which model wrote each.';
+    } catch (err) {
+      round = null;
+      $('arError').textContent = err.name === 'AbortError' ? 'Stopped. Nothing was saved.' : err.message;
+      $('arStatus').textContent = '';
+      document.documentElement.classList.remove('arena-blind');
+    } finally {
+      busy = false; abort = null; preparingSources = false;
+      selectedModelId = previous;
+      renderModelSelectors();
+      render();
+    }
+  }
+
+  async function vote(winner) {
+    if (!round || round.voted || round.answers.length < 2) return;
+    const [one, two] = round.answers;
+    round.voted = winner;
+    document.documentElement.classList.remove('arena-blind');
+    try {
+      if (airlockState?.ephemeral_mode) {
+        $('arStatus').textContent = 'Private Session: this vote is not saved.';
+      } else {
+        board = await api({action: 'vote', prompt: round.prompt, winner, a: one, b: two});
+        $('arStatus').textContent = 'Vote saved.';
+      }
+    } catch (err) { $('arError').textContent = err.message; }
+    for (const [i, ans] of [one, two].entries()) {
+      const writing = ans.seconds - (ans.first_token_seconds || 0);
+      const speed = ans.tokens >= 20 && writing > 0.05 ? ` · ${(ans.tokens / writing).toFixed(1)} tokens/s` : '';
+      $('arMeta' + (i + 1)).textContent = `${name(ans.model_id)} · ${ans.seconds.toFixed(1)} s` +
+        (ans.first_token_seconds != null ? `, first text after ${ans.first_token_seconds.toFixed(1)} s` : '') + speed;
+      $('arBody' + (i + 1)).closest('.ar-answer').classList.toggle('won', winner === (i ? 'b' : 'a'));
+    }
+    render();
+  }
+
+  function renderBoard() {
+    if (!board) return;
+    const tabs = $('arBoardTabs');
+    tabs.replaceChildren();
+    for (const key of ['all', ...Object.keys(board.by_task)]) {
+      const btn = node('button', null, TASKS[key] || key);
+      btn.type = 'button'; btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(tab === key));
+      btn.onclick = () => { tab = key; renderBoard(); };
+      tabs.append(btn);
+    }
+    if (tab !== 'all' && !board.by_task[tab]) tab = 'all';
+    const rows = tab === 'all' ? board.overall : board.by_task[tab];
+    const head = node('tr');
+    for (const h of ['Model', 'Votes', 'Preferred', 'Won', 'Tied', 'Lost', 'Both bad', 'Speed (measured)']) head.append(node('th', null, h));
+    $('arBoard').tHead.replaceChildren(head);
+    const body = $('arBoard').tBodies[0];
+    body.replaceChildren();
+    for (const r of rows) {
+      const tr = node('tr');
+      tr.append(node('td', null, name(r.model_id)), node('td', 'num', r.comparisons), node('td', 'num', Math.round(r.rate * 100) + '%'),
+                node('td', 'num', r.wins), node('td', 'num', r.ties), node('td', 'num', r.losses), node('td', 'num', r.both_bad),
+                node('td', 'num', r.tokens_per_second ? r.tokens_per_second + ' tokens/s' : '—'));
+      body.append(tr);
+    }
+    if (!rows.length) {
+      const tr = node('tr'), td = node('td', null, 'No votes yet. Compare two models to start your leaderboard.');
+      td.colSpan = 8; tr.append(td); body.append(tr);
+    }
+    const favs = Object.entries(board.favourites || {}).map(([t, r]) => `${TASKS[t]}: ${name(r.model_id)}`);
+    $('arBoardNote').textContent = `${board.total} vote${board.total === 1 ? '' : 's'}. Preferred counts a tie as half. ` +
+      'This shows what you liked, not a test score.' + (favs.length ? ` Clear favourites: ${favs.join(', ')}.` : '');
+    $('arGuide').checked = board.guide_automatic;
+    $('arGuide').disabled = !!airlockState?.ephemeral_mode;
+    const recent = $('arRecent');
+    recent.replaceChildren();
+    for (const v of board.recent) {
+      const line = node('div', 'ar-vote-row');
+      const who = v.winner === 'a' ? name(v.a.model_id) : v.winner === 'b' ? name(v.b.model_id) : v.winner === 'tie' ? 'Tie' : 'Both bad';
+      line.append(node('span', null, `${who} · ${name(v.a.model_id)} vs ${name(v.b.model_id)} · “${v.prompt.slice(0, 80)}”`));
+      const del = node('button', 'btn', 'Delete'); del.type = 'button';
+      del.setAttribute('aria-label', 'Delete this vote');
+      del.onclick = async () => { try { board = await api({action: 'delete', id: v.id}); renderBoard(); } catch (err) { $('arError').textContent = err.message; } };
+      line.append(del);
+      recent.append(line);
+    }
+    $('arClear').disabled = !board.total;
+  }
+
+  function render() {
+    $('arBusyBadge').hidden = !busy;
+    $('arGo').disabled = busy || installed().length < 2;
+    $('arStop').hidden = !busy;
+    for (const id of ['arModelA', 'arModelB', 'arPrompt']) $(id).disabled = busy;
+    $('arRound').hidden = !round;
+    $('arVote').hidden = !round || busy || round.answers.length < 2 || !!round.voted;
+    renderBoard();
+  }
+
+  function wire() {
+    wired = true;
+    $('arGo').onclick = compare;
+    $('arStop').onclick = () => abort?.abort();
+    $('arPrompt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) compare(); };
+    for (const btn of $('arVote').querySelectorAll('[data-winner]')) btn.onclick = () => vote(btn.dataset.winner);
+    $('arGuide').onchange = async () => {
+      try { board = await api({action: 'guide', on: $('arGuide').checked}); } catch (err) { $('arError').textContent = err.message; }
+      renderBoard();
+    };
+    $('arClear').onclick = async () => {
+      if (!confirm(`Delete all ${board.total} votes? Your leaderboard starts over and Automatic stops using it.`)) return;
+      try { board = await api({action: 'clear'}); } catch (err) { $('arError').textContent = err.message; }
+      renderBoard();
+    };
+  }
+
+  return {
+    async open() {
+      if (!wired) wire();
+      fillPickers();
+      try { board = await api({action: 'board'}); } catch (err) { $('arError').textContent = err.message; }
+      const starters = $('arStarters');
+      if (board && !starters.childElementCount) {
+        for (const s of board.starters) {
+          const b = node('button', null, s.label); b.type = 'button';
+          b.onclick = () => { $('arPrompt').value = s.prompt; $('arPrompt').focus(); };
+          starters.append(b);
+        }
+      }
+      render();
+    },
     get busy() { return busy; },
   };
 })();

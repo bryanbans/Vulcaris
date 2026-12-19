@@ -37,7 +37,7 @@ from vulcaris.engine import BenchEngine, ResponsesUnavailable, build_integration
 from vulcaris.routing import route
 from vulcaris.documents import extract_document, page_preview, MAX_FILE_BYTES, ScanNeedsVision
 from vulcaris.redactor import redact_sensitive_text
-from vulcaris import scan_table
+from vulcaris import arena, scan_table
 from vulcaris.sample_packs import get_sample_packs_metadata, instantiate_sample_space
 from vulcaris.sandbox import run_isolated_script
 from vulcaris.spaces import (
@@ -1499,6 +1499,13 @@ def _create_handler(
                     self._send_json({"error": str(exc)}, 400)
                 return
 
+            if path == "/api/arena":
+                try:
+                    self._send_json(arena_action(payload))
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                return
+
             if path == "/api/scan-table":
                 try:
                     self._send_json(scan_table_action(payload))
@@ -2559,6 +2566,28 @@ def _create_handler(
 
     BenchHandler.optimizer = optimizer
     return BenchHandler
+
+
+def arena_action(payload: dict[str, Any]) -> Any:
+    """One Model arena request. Votes and the Automatic setting are not saved in a Private Session."""
+    action = str(payload.get("action") or "")
+    if action in ("vote", "guide", "delete", "clear") and AIRLOCK.ephemeral_mode:
+        raise ValueError("Private conversations save nothing. Turn off Private to save votes.")
+    if action == "board":
+        return arena.board()
+    if action == "vote":
+        arena.record(payload)
+        return arena.board()
+    if action == "guide":
+        arena.set_guide(payload.get("on"))
+        return arena.board()
+    if action == "delete":
+        arena.delete_vote(payload.get("id"))
+        return arena.board()
+    if action == "clear":
+        arena.clear()
+        return arena.board()
+    raise ValueError("Unknown arena action.")
 
 
 def scan_table_action(payload: dict[str, Any]) -> Any:

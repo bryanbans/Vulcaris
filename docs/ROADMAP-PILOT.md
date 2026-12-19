@@ -157,6 +157,12 @@ Released in v0.45.1. An empty-profile walkthrough of setup, first chat, assistan
 
 Unreleased. The table shows its evidence instead of asking for trust. Each value must be found again in an independent strip reading and points to that place in the image. Code adds up the totals. A row with a mismatch, an unconfirmed value or an unreadable date waits for review with the reason in plain words. The owner's corrections re-run the checks and are noted in the CSV. Tables and image copies are saved under Vulcaris home, never in a Private Session. Saved rows are rebuilt on the server from the model's replies and the owner's edits, so a request cannot mark a row checked. On the 12 bundled receipts, Qwen 2.5 VL 7B read every value correctly and only the receipt with a wrong printed total went to review. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements. Next: photos of real receipts, PDF invoices and a second vision model, scored against an answer key.
 
+## Model arena
+
+**User question — Which of my models do I actually like better?**
+
+Unreleased. Two installed models answer one prompt in turn, in random order, with their names hidden until the owner votes. Votes stay in Vulcaris home and build a personal leaderboard per kind of prompt. Times are measured and shown apart from preferences. Only with the owner's consent does a clear favourite guide Automatic, and only for everyday and reasoning prompts, after fit. The [roadmap](ROADMAP.md#windows-pilot-checks) has the checks. Next: ask pilot users whether their votes match the model Automatic would have picked.
+
 ## Evidence and handoff
 
 For each completed change, update the [active roadmap](ROADMAP.md#maintaining-this-plan) in the same commit. Record status, tested revision, scenario, build type, hardware scope, expected and actual results, limitations, restoration path and next decision. Keep raw private evidence local. Link reproducible public evidence only after review.

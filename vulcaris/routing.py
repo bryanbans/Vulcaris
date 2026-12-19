@@ -120,7 +120,7 @@ def _plan(model, hw, mode, minimum, target, reserve):
     return max(candidates, key=rank)
 
 
-def choose(request, models, hw, speeds, scores):
+def choose(request, models, hw, speeds, scores, favourites=None):
     mode = request.get("mode", "automatic")
     if mode not in MODES:
         raise ValueError("Choose Automatic, Fastest, Highest Quality, or Manual.")
@@ -158,6 +158,9 @@ def choose(request, models, hw, speeds, scores):
         # Avoid heavy vision companions for ordinary text unless their results warrant it.
         light = (fit, not model.local_mmproj_path, -round(model.size_gb), measured, -model.size_gb)
         context = min(plan.recommended_context, target)
+        # The owner's arena favourite comes right after fit, only when they turned that on.
+        favourite = favourites.get(task) if favourites and mode == "automatic" else None
+        liked = bool(favourite and favourite["model_id"] == model.id)
         if mode == "fastest":
             rank = (fit, measured, light)
         elif task == "coding":
@@ -165,7 +168,9 @@ def choose(request, models, hw, speeds, scores):
         elif mode == "quality":
             rank = (context, quality, fit, measured)
         elif task == "everyday":
-            rank = light
+            rank = (fit, liked, light)
+        elif favourite:
+            rank = (fit, liked, context, quality, measured)
         else:
             rank = (context, fit, quality, measured)
         candidates.append((rank, model, plan, speed, passed, total, kind))
@@ -174,7 +179,11 @@ def choose(request, models, hw, speeds, scores):
             raise ValueError("Open Models and install a vision model with its matching projector that fits available memory.")
         raise ValueError("No installed model fits this request. Shorten the chat, free memory, or choose a model in Manual.")
     _, model, plan, speed, passed, total, kind = max(candidates, key=lambda c: c[0])
-    if mode == "fastest":
+    favourite = (favourites or {}).get(task) if mode == "automatic" else None
+    if favourite and favourite["model_id"] == model.id:
+        reason = (f"Your arena favourite for {task} prompts: preferred in "
+                  f"{favourite['wins'] + favourite['ties'] / 2:g} of {favourite['comparisons']} votes")
+    elif mode == "fastest":
         reason = f"{speed:.1f} tokens/s measured on this PC" if speed else "Speed estimate from memory fit and size"
     elif task == "coding" and passed:
         reason = f"{passed}/{total} {kind} passed on this PC"
@@ -201,6 +210,7 @@ def route(engine, request):
         raise ValueError("Install the local engine in Models first.")
     speeds, scores = evidence(hw, list_profiles(), list_eval_reports() if classify(request) == "coding" else [],
                               installation_id())
-    result = choose(request, engine.all_models(), planning_hardware(hw, engine.state), speeds, scores)
+    from vulcaris.arena import preferences
+    result = choose(request, engine.all_models(), planning_hardware(hw, engine.state), speeds, scores, preferences())
     result["free_vram_gb"] = round(sum(g.vram_free_gb for g in hw.gpus), 2) if hw.gpus else None
     return result

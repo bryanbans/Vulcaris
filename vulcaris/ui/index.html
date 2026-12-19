@@ -1859,6 +1859,26 @@
     .st-checks li.bad::before{content:"!";color:var(--st-warn);font-weight:800;width:10px;text-align:center}
     .st-detail h4{margin:0;font-size:13px;color:var(--text-secondary);font-weight:600}
     .st-saved{display:grid;gap:8px;margin-top:14px}
+    html.arena-blind #sidebarModelName,html.arena-blind #sidebarModelSub,html.arena-blind #headerModelLabel,html.arena-blind #statusBanner{filter:blur(6px);user-select:none}
+    .ar-card{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--bg-card);display:grid;gap:10px}
+    .ar-pick{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--text-secondary)}
+    .ar-pick label{display:flex;gap:6px;align-items:center}.ar-pick select{max-width:260px}
+    #arPrompt{font:inherit;font-size:14px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--bg-canvas);color:var(--text);resize:vertical}
+    .ar-starters{display:flex;flex-wrap:wrap;gap:6px}
+    .ar-starters button{font:inherit;font-size:12px;border:1px solid var(--border);background:var(--bg-subtle);color:var(--text-secondary);border-radius:999px;padding:3px 10px;cursor:pointer}
+    .ar-starters button:hover{border-color:var(--accent-border);color:var(--text)}
+    .ar-answers{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+    @media (max-width:820px){.ar-answers{grid-template-columns:1fr}}
+    .ar-answer{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg-card);min-width:0}
+    .ar-answer h3{margin:0 0 4px;font-size:14px}.ar-meta{font-size:12px;color:var(--text-secondary);min-height:16px;margin-bottom:6px}
+    .ar-answer.won{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+    .ar-vote{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+    .ar-board{margin-top:22px;display:grid;gap:8px}.ar-board h3{margin:0;font-size:16px}
+    #arBoardTabs button{font:inherit;font-size:12px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);border-radius:999px;padding:3px 10px;cursor:pointer}
+    #arBoardTabs button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-text)}
+    .ar-guide{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-top:6px}.ar-guide small{display:block;color:var(--text-secondary);margin-top:2px}
+    .ar-history{font-size:13px}.ar-history summary{cursor:pointer;color:var(--text-secondary)}
+    .ar-vote-row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}.ar-vote-row span{flex:1;min-width:0}
     .st-saved-row{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg-card)}
     .st-saved-row div{flex:1;min-width:0}.st-saved-row small{display:block;color:var(--text-secondary)}
     .start-switch{display:flex;gap:20px;border-bottom:1px solid var(--border)}
@@ -2261,6 +2281,14 @@
             <span>Scan to table</span>
           </span>
           <span id="stBusyBadge" class="badge accent" hidden>Reading</span>
+        </button>
+
+        <button class="nav-link" id="nav-arena" onclick="switchView('arena')">
+          <span class="nav-link-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="5" width="7.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="7.5" height="14" rx="1.5"/></svg>
+            <span>Model arena</span>
+          </span>
+          <span id="arBusyBadge" class="badge accent" hidden>Comparing</span>
         </button>
 
         <button type="button" class="nav-link" id="nav-setup" onclick="openSetupWizard()">
@@ -2838,6 +2866,53 @@
                 <aside id="stDetail" class="st-detail" hidden aria-label="Selected document"></aside>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section id="view-arena" class="page-view hidden" aria-labelledby="arTitle">
+          <div class="page-inner">
+            <div class="page-header">
+              <div>
+                <h2 class="page-title" id="arTitle">Model arena</h2>
+                <p class="page-desc">Two models on this PC answer the same prompt. You see them as Answer 1 and Answer 2 and vote before their names appear. Your votes build a leaderboard of your own preferences, kept on this PC.</p>
+              </div>
+            </div>
+            <div class="ar-card">
+              <div class="ar-pick">
+                <label>Compare <select id="arModelA" aria-label="First model"></select></label>
+                <label>with <select id="arModelB" aria-label="Second model"></select></label>
+              </div>
+              <p id="arNeed" class="st-note" hidden></p>
+              <textarea id="arPrompt" rows="3" maxlength="4000" placeholder="Ask both models the same thing" aria-label="Prompt for both models"></textarea>
+              <div class="ar-starters" id="arStarters" aria-label="Example prompts"></div>
+              <div class="st-actions">
+                <button type="button" class="btn primary" id="arGo">Compare blind</button>
+                <button type="button" class="btn" id="arStop" hidden>Stop</button>
+                <span id="arStatus" class="st-progress" role="status"></span>
+              </div>
+              <p id="arError" class="st-error" role="alert"></p>
+            </div>
+            <div id="arRound" hidden>
+              <div class="ar-answers">
+                <article class="ar-answer" aria-labelledby="arH1"><h3 id="arH1">Answer 1</h3><div class="ar-meta" id="arMeta1"></div><div class="msg-asst-body" id="arBody1"></div></article>
+                <article class="ar-answer" aria-labelledby="arH2"><h3 id="arH2">Answer 2</h3><div class="ar-meta" id="arMeta2"></div><div class="msg-asst-body" id="arBody2"></div></article>
+              </div>
+              <div class="ar-vote" id="arVote" hidden role="group" aria-label="Your vote">
+                <strong>Which answer is better?</strong>
+                <button type="button" class="btn" data-winner="a">Answer 1</button>
+                <button type="button" class="btn" data-winner="b">Answer 2</button>
+                <button type="button" class="btn" data-winner="tie">About the same</button>
+                <button type="button" class="btn" data-winner="bad">Both bad</button>
+              </div>
+            </div>
+            <section class="ar-board" aria-labelledby="arBoardTitle">
+              <div class="st-bar"><h3 id="arBoardTitle">Your leaderboard</h3><span class="st-bar-end" id="arBoardTabs" role="tablist" aria-label="Kind of prompt"></span></div>
+              <p class="st-note" id="arBoardNote"></p>
+              <div class="st-grid-wrap"><table class="st-grid" id="arBoard"><thead></thead><tbody></tbody></table></div>
+              <label class="ar-guide"><input type="checkbox" id="arGuide"> <span><strong>Let my clear favourites guide Automatic</strong><small id="arGuideNote">For everyday and reasoning prompts, Automatic picks your favourite after at least 3 votes with 60% preferring it. Fit on this PC still comes first, and coding keeps using measured test results.</small></span></label>
+              <details class="power-only ar-history"><summary>Recent votes</summary><div id="arRecent"></div>
+                <button type="button" class="btn" id="arClear">Delete all votes</button></details>
+            </section>
           </div>
         </section>
 
@@ -3966,7 +4041,7 @@
       if (narrowScreen.matches) fitSidebar();
       if (currentView === 'tables' && view !== 'tables') scanTable.leave();
       currentView = view;
-      for (const v of ['chat', 'tables', 'benchmark', 'optimize', 'models', 'finder', 'monitor', 'connect']) {
+      for (const v of ['chat', 'tables', 'arena', 'benchmark', 'optimize', 'models', 'finder', 'monitor', 'connect']) {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
         const nav = document.getElementById(`nav-${v}`);
         if (nav) {
@@ -3981,6 +4056,7 @@
         chat: getActiveChatTitle(),
         models: 'Local AI Models',
         tables: 'Scan to table',
+        arena: 'Model arena',
         benchmark: 'Benchmark My PC',
         optimize: 'Optimize My PC',
         finder: 'Hardware & benchmarks',
@@ -3993,6 +4069,7 @@
       if (view === 'optimize') tuning.open();
       if (view === 'models') renderModelsCatalog();
       if (view === 'tables') scanTable.open();
+      if (view === 'arena') modelArena.open();
       if (view === 'finder') { loadLookup(); loadFinder(); loadEvalHistory(); loadLibrary(); loadAcceleration(); }
       if (view === 'monitor') { pollLiveHardware(); pollStatus(); pollMonitor(); }
       if (view === 'monitor' || view === 'connect') byId('advancedNav').open = true;

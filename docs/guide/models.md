@@ -88,6 +88,12 @@ On our test PC, the router moved from a 7B model to a 30B model for code. The la
 
 **Why can a long chat slow down?** The model and the text it needs to remember share memory. Vulcaris can adjust cache precision or split work between GPU and CPU. A fresh chat with just the relevant excerpts can leave more room. Studio loads one model at a time, so switching can delay the first word.
 
+## Compare two models blind
+
+Open **Model arena** in the sidebar. Choose two installed models, write a prompt or pick an example, and choose **Compare blind**. Both models answer in turn, one loaded after the other. The answers appear in random order as Answer 1 and Answer 2, and model names in the sidebar and header are blurred until you vote. After your vote, each answer shows its model, total time, time to first text and writing speed. These are measured on this PC. Writing speed is left out for answers under 20 tokens.
+
+The leaderboard counts your votes overall and by kind of prompt, using the same rules as [Automatic](#choose-a-priority). **Preferred** counts a tie as half a win. It records what you liked, not a test score. Turn on **Let my clear favourites guide Automatic** to let a favourite with at least 3 votes and 60% preference win Automatic for everyday and reasoning prompts. A model that fits this PC better still comes first, and coding prompts keep using [measured results](#give-routing-better-evidence). [Watch a routing decision](#watch-a-routing-decision) to see *Your arena favourite* when your votes decided. In Power, **Recent votes** lets you delete one vote or all of them.
+
 ## Compare models on a task
 
 Open **Guides → Run a benchmark**. Choose a case and one or two compatible installed models. Compare checks passed first, then elapsed time and peak GPU memory when available. A fast invoice answer is useful only if it extracts the right amounts.

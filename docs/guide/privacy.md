@@ -54,6 +54,8 @@ Open another Space or project to check that the list changes. Scratch threads ha
 
 [Scan to table](files.md#turn-receipts-into-a-table) keeps each table and a copy of its images under `tables` inside Vulcaris home, unencrypted. Deleting a table removes them. Exported CSV files are yours to manage. Private Session saves no table.
 
+[Model arena](models.md#compare-two-models-blind) votes keep the first 300 characters of each prompt, the two models, your choice and the measured times in `arena/arena.json` inside Vulcaris home, unencrypted. Delete votes under **Recent votes** in Power. Private Session saves no votes.
+
 ## Linked folders
 
 **Link folder and sync** authorizes recursive reading of supported files. Choose a folder you trust. Vulcaris stores the path, extracted text, search terms and optional embeddings in unencrypted SQLite under `spaces/knowledge` inside Vulcaris home. The embedding model is a separate, shared download from Hugging Face. Documents and queries are processed locally. The search worker uses a separate loopback engine and releases it after idle time.
