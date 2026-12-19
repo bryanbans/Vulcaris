@@ -46,8 +46,8 @@ from vulcaris.long_context_data import (
 from vulcaris.planner import plan_execution
 from vulcaris.storage import load_config
 
-SCHEMA = "benchlm-long-context-v3"
-CANCELLATION_SCHEMA = "benchlm-long-cancellation-v2"
+SCHEMA = "vulcaris-long-context-v3"
+CANCELLATION_SCHEMA = "vulcaris-long-cancellation-v2"
 
 
 
@@ -807,7 +807,7 @@ def _sanitize_report(report: dict[str, Any], home: Path) -> dict[str, Any]:
         if isinstance(value, list):
             return [walk(item) for item in value]
         if isinstance(value, str):
-            return value.replace(home_text, "<benchlm-home>")
+            return value.replace(home_text, "<vulcaris-home>")
         return value
 
     return walk(report)
@@ -879,7 +879,7 @@ def run_study(
     report: dict[str, Any] = {
         "schema": SCHEMA,
         "fixture_schema": FIXTURE_SCHEMA,
-        "benchlm_version": __version__,
+        "vulcaris_version": __version__,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "question": (
             "When should Vulcaris recommend a shorter GPU-resident context instead of a longer "
@@ -1033,7 +1033,7 @@ def run_cancellation_study(
     engine = BenchEngine(config=cfg)
     report: dict[str, Any] = {
         "schema": CANCELLATION_SCHEMA,
-        "benchlm_version": __version__,
+        "vulcaris_version": __version__,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "model_id": model_id,
         "config": config.to_dict(),
@@ -1197,7 +1197,7 @@ def fixture_summary() -> dict[str, Any]:
     from vulcaris.long_context_data import packs
 
     return {
-        "schema": "benchlm-long-context-fixtures-v1",
+        "schema": "vulcaris-long-context-fixtures-v1",
         "problems": validate_fixtures(),
         "packs": list(packs()),
         "case_count": len(all_cases()),

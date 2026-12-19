@@ -2,7 +2,7 @@
 
 December 12, 2026 · Windows x64 · Python 3.12 · RTX 5070 Ti
 
-The same [benchmark script](../../benchlm/perf.py) ran against a source snapshot of [0.9.1](https://github.com/bryanbans/BenchLM/tree/b9e6eaf) and 0.10.0 on one PC. Both runs used temporary homes. Models, documents and timings here describe individual workloads. These measurements do not predict generation speed.
+The same [benchmark script](../../benchlm/perf.py) ran against a source snapshot of [0.9.1](https://github.com/bryanbans/Vulcaris/tree/b9e6eaf) and 0.10.0 on one PC. Both runs used temporary homes. Models, documents and timings here describe individual workloads. These measurements do not predict generation speed.
 
 | Workload | 0.9.1 | 0.10.0 |
 | --- | ---: | ---: |

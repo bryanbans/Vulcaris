@@ -7,12 +7,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SUFFIX = ".benchlm-source.json"
+SUFFIX = ".vulcaris-source.json"
+LEGACY_SUFFIX = ".benchlm-source.json"
 
 
 def record_path(model_file: str | Path) -> Path:
     path = Path(model_file)
     return path.with_name(path.name + SUFFIX)
+
+
+def legacy_record_path(model_file: str | Path) -> Path:
+    path = Path(model_file)
+    return path.with_name(path.name + LEGACY_SUFFIX)
 
 
 def write_provenance(model: Any, models_dir: Path) -> dict[str, Any] | None:
@@ -37,21 +43,25 @@ def write_provenance(model: Any, models_dir: Path) -> dict[str, Any] | None:
         return None
     record = {"version": 1, **source, "model_id": model.id, "files": files,
               "verified": all(f["sha256"] for f in files),
-              "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "benchlm": __version__}
+              "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "vulcaris": __version__}
     target = record_path(models_dir / files[0]["name"])
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(json.dumps(record, indent=1), encoding="utf-8")
     tmp.replace(target)
+    legacy_record_path(models_dir / files[0]["name"]).unlink(missing_ok=True)
     return record
 
 
 def read_provenance(model_file: str | Path | None) -> dict[str, Any] | None:
     if not model_file:
         return None
-    try:
-        data = json.loads(record_path(model_file).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    data = None
+    for path in (record_path(model_file), legacy_record_path(model_file)):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            break
+        except (OSError, ValueError):
+            continue
     if not isinstance(data, dict) or data.get("kind") not in ("huggingface", "catalog") or not isinstance(data.get("files"), list):
         return None
     return data

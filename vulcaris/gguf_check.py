@@ -224,7 +224,8 @@ def _engine_info(hw: HardwareProfile) -> dict[str, Any]:
     info: dict[str, Any] = {"installed": bool(binary), "path": binary, "version": None, "backend": None}
     if binary:
         try:
-            receipt = json.loads((Path(binary).parent / "benchlm-engine.json").read_text(encoding="utf-8"))
+            from vulcaris.hardware import engine_receipt
+            receipt = json.loads(engine_receipt(Path(binary).parent).read_text(encoding="utf-8"))
             if isinstance(receipt, dict):
                 info["version"] = receipt.get("version")
                 info["backend"] = receipt.get("backend")

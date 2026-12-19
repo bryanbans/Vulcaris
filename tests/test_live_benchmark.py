@@ -22,7 +22,7 @@ class LiveBenchmarkTests(unittest.TestCase):
         self.assertEqual([row["completion_tokens"] for row in report["runs"]], [8, 8])
 
     def test_no_error_or_partial_timings(self):
-        for stream in [[b'data: {"id":"vulcaris-msg-12"}'], [b'data: {"id":"benchlm-msg-12"}'], [b'data: {"error":"failed"}'],
+        for stream in [[b'data: {"id":"vulcaris-msg-12"}'], [b'data: {"error":"failed"}'],
                        [b'data: [DONE]'], [b'data: {"choices":[{"delta":{"content":"x"}}]}']]:
             self.engine.stream_chat_completions.return_value = stream
             with self.assertRaises(RuntimeError):

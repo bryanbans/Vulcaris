@@ -16,7 +16,7 @@ from vulcaris.models import ModelSpec
 from vulcaris.discovery import HubModel
 from vulcaris.airlock import AIRLOCK
 from vulcaris.gguf import split_part_paths
-from vulcaris.provenance import record_path, write_provenance
+from vulcaris.provenance import legacy_record_path, record_path, write_provenance
 
 
 @dataclass
@@ -391,7 +391,7 @@ class DownloadManager:
         paths.extend(self.models_dir / fname for fname, _ in model_artifacts(model))
         for fp in paths:
             # Every part of a split model, any unfinished download, and the source record.
-            candidates.extend([fp, fp.with_suffix(fp.suffix + ".part"), record_path(fp)])
+            candidates.extend([fp, fp.with_suffix(fp.suffix + ".part"), record_path(fp), legacy_record_path(fp)])
 
         seen: set[Path] = set()
         for c in candidates:

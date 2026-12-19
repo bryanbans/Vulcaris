@@ -427,7 +427,7 @@ class ReportTests(unittest.TestCase):
         home = Path("C:/example/study")
         report = {"path": str(home / "outputs" / "report.json"), "text": "keep"}
         clean = _sanitize_report(report, home)
-        self.assertEqual(Path(clean["path"]).as_posix(), "<benchlm-home>/outputs/report.json")
+        self.assertEqual(Path(clean["path"]).as_posix(), "<vulcaris-home>/outputs/report.json")
         self.assertEqual(clean["text"], "keep")
 
 
@@ -483,7 +483,7 @@ class WorkloadTests(unittest.TestCase):
 class CliTests(unittest.TestCase):
     def test_fixture_summary_cli_shape(self):
         summary = fixture_summary()
-        self.assertEqual(summary["schema"], "benchlm-long-context-fixtures-v1")
+        self.assertEqual(summary["schema"], "vulcaris-long-context-fixtures-v1")
         self.assertEqual(summary["problems"], [])
         self.assertEqual(summary["case_count"], 24)
         self.assertEqual(len(summary["cases"]), 24)

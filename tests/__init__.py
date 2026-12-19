@@ -1,4 +1,4 @@
-"""Test package. Every test run uses a throwaway Vulcaris home so no test can change a real ~/.benchlm."""
+"""Test package. Every test run uses a throwaway Vulcaris home so no test can change a real profile."""
 
 import atexit
 import os

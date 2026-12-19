@@ -16,7 +16,7 @@ from vulcaris.storage import profiles_dir
 @dataclass
 class LaunchProfile:
     schema_version: str
-    benchlm_version: str
+    vulcaris_version: str
     recorded_at_utc: str
     status: str  # "passed" | "failed"
     backend_mode: str  # "llama-server" | "demo"
@@ -58,7 +58,7 @@ class LaunchProfile:
     def from_dict(cls, raw: dict[str, Any]) -> LaunchProfile:
         return cls(
             schema_version=str(raw.get("schema_version", "1.0.0")),
-            benchlm_version=str(raw.get("benchlm_version", __version__)),
+            vulcaris_version=str(raw.get("vulcaris_version") or raw.get("benchlm_version") or __version__),
             recorded_at_utc=str(raw.get("recorded_at_utc", "")),
             status=str(raw.get("status", "passed")),
             backend_mode=str(raw.get("backend_mode", "llama-server")),

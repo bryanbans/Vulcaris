@@ -241,7 +241,7 @@ def _cmd_lookup(args: argparse.Namespace) -> int:
               f"{r['coding_passed']}/{r['coding_total']:<4} {r['tools_passed']}/{r['tools_total']:<3} {vram:>9}")
     engines = sorted({r["settings"]["engine_build"] or "unknown" for r in rows})
     systems = sorted({r["os"] or "unknown" for r in rows})
-    versions = sorted({r["benchlm_version"] or "unknown" for r in rows})
+    versions = sorted({r["vulcaris_version"] or "unknown" for r in rows})
     print(f"Engine {', '.join(engines)} · {', '.join(systems)} · Vulcaris {', '.join(versions)}. "
           "Use --json for every tested setting.")
     return 0
@@ -1403,7 +1403,7 @@ def _cmd_long_context(args: argparse.Namespace) -> int:
     if code:
         print("Interrupted or unverified trial. See the saved report for details.", file=sys.stderr)
 
-    if report.get("schema", "").startswith("benchlm-long-cancellation"):
+    if report.get("schema", "").startswith(("vulcaris-long-cancellation", "benchlm-long-cancellation")):
         print(f"Cancellation study: {len(report.get('results', []))} trials")
         for row in report.get("results", []):
             print(

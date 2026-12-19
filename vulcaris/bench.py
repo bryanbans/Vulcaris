@@ -58,7 +58,7 @@ def run_benchmark(engine: BenchEngine, model_id: str | None = None, *, require_l
                 done = True
                 continue
             obj = json.loads(event)
-            if obj.get("error") or str(obj.get("id", "")).startswith(("vulcaris-msg-", "benchlm-msg-")):
+            if obj.get("error") or str(obj.get("id", "")).startswith("vulcaris-msg-"):
                 raise RuntimeError("Inference failed during benchmark. No timing published.")
             usage = obj.get("usage") or {}
             count = usage.get("completion_tokens") or (obj.get("timings") or {}).get("predicted_n") or count
@@ -91,7 +91,7 @@ def run_benchmark(engine: BenchEngine, model_id: str | None = None, *, require_l
 
     return {
         "schema_version": "1.0.0",
-        "benchlm_version": __version__,
+        "vulcaris_version": __version__,
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "backend_mode": engine.state.backend_mode,
         "hardware": engine.hardware.to_dict(),
@@ -155,7 +155,7 @@ def build_redacted_diagnostics(engine: BenchEngine) -> dict[str, Any]:
 
     return _path_scrubber()({
         "schema_version": "1.0.0",
-        "benchlm_version": __version__,
+        "vulcaris_version": __version__,
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "hardware": engine.hardware.to_dict(),
         "config": cfg,

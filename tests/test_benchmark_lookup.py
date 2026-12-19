@@ -59,7 +59,7 @@ class BenchmarkLookupTests(unittest.TestCase):
         self.assertEqual(everything["count"], 18)
         self.assertEqual(latest["count"], 6)
         twelve = [r for r in latest["rows"] if r["model_id"] == "qwen3-30b-a3b" and r["vram_budget_gib"] == 12]
-        self.assertTrue(all(r["benchlm_version"] == "0.34.0" for r in twelve))
+        self.assertTrue(all(r["vulcaris_version"] == "0.34.0" for r in twelve))
         self.assertTrue(all(r["settings"]["engine_build"] == "b13171" for r in latest["rows"]))
 
     def test_filters_and_completed_workloads(self) -> None:

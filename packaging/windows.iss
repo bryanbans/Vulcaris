@@ -1,6 +1,7 @@
 ; Build only from the audited Windows archive via build_installer.py.
 [Setup]
-; The legacy ID and mutex keep existing installations upgradeable in place.
+; The original AppId keeps existing installations upgradeable in place: Inno Setup treats a new AppId
+; as a different app. It appears only in the registry. The second mutex blocks older setups too.
 AppId=BenchLM.Windows.x64
 AppName=Vulcaris
 AppVersion={#Release}
@@ -27,7 +28,7 @@ Compression=zip/1
 SolidCompression=no
 CloseApplications=no
 RestartApplications=no
-SetupMutex=BenchLM.Windows.Setup
+SetupMutex=Vulcaris.Windows.Setup,BenchLM.Windows.Setup
 UninstallFilesDir={app}\maintenance
 UsePreviousAppDir=yes
 
@@ -82,7 +83,7 @@ begin
   WizardForm.ReadyMemo.WordWrap := True;
   WizardForm.ReadyMemo.ScrollBars := ssVertical;
   if RegQueryStringValue(HKCU, RegistryKey, 'DisplayVersion', Previous) then begin
-    WizardForm.ReadyLabel.Caption := 'Close Vulcaris (formerly BenchLM) before continuing. Your chats, models and settings stay in place.';
+    WizardForm.ReadyLabel.Caption := 'Close Vulcaris before continuing. Your chats, models and settings stay in place.';
   end;
 end;
 
@@ -92,7 +93,7 @@ var
 begin
   if RegQueryStringValue(HKCU, RegistryKey, 'DisplayVersion', Previous) then
     Result := 'Existing installation  /  ' + Previous + NewLine +
-      'Close Vulcaris or BenchLM and its command-line tools before continuing.'
+      'Close Vulcaris and its command-line tools before continuing.'
   else
     Result := 'Included with Vulcaris' + NewLine +
       'Desktop app, Start menu shortcut and command-line tools.';
@@ -166,7 +167,7 @@ begin
       Result := 'A newer version of Vulcaris is already installed.';
       exit;
     end;
-    if ExpandConstant('{param:BENCHLMAUTO|no}') = 'yes' then
+    if (ExpandConstant('{param:VULCARISAUTO|no}') = 'yes') or (ExpandConstant('{param:BENCHLMAUTO|no}') = 'yes') then
       for Attempt := 1 to 40 do begin
         if not Busy(Root + '\versions\' + Previous) then break;
         Sleep(250);

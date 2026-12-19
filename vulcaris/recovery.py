@@ -19,7 +19,8 @@ def _runtime_files(binary):
     binary = Path(binary)
     files = sorted(p for p in binary.parent.iterdir() if p.is_file()
                    and (p.suffix.lower() in (".dll", ".dylib", ".so") or ".so." in p.name))
-    receipt = binary.with_name("benchlm-engine.json")
+    from vulcaris.hardware import engine_receipt
+    receipt = engine_receipt(binary.parent)
     return [binary, *files, *([receipt] if receipt.is_file() else [])]
 
 

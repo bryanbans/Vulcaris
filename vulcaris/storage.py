@@ -1,4 +1,4 @@
-"""Local storage and chat history. Existing BenchLM profiles remain in place."""
+"""Local storage and chat history. Profiles from before the rename (~/.benchlm) are reused in place."""
 
 from __future__ import annotations
 

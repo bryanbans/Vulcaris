@@ -339,7 +339,7 @@ def bootstrap_llama_server(
                 "then retry, or select Vulkan. Multiple visible ROCm GPUs require separate qualification. "
                 "The existing engine has been kept."
             )
-        (staging / "benchlm-engine.json").write_text(
+        (staging / "vulcaris-engine.json").write_text(
             json.dumps({"backend": choice.backend, "version": version}), encoding="utf-8",
         )
         # Keep the existing installation until the complete staged engine can run.
@@ -387,7 +387,7 @@ def install_extra_engine(backend: str, *, dry_run: bool = False) -> dict[str, An
         _download_asset(asset, archive)
         server_exe = _extract_archive(archive, temp / "engine")
         version = _verify_engine(server_exe)
-        (temp / "engine" / "benchlm-engine.json").write_text(
+        (temp / "engine" / "vulcaris-engine.json").write_text(
             json.dumps({"backend": backend, "version": version}), encoding="utf-8")
         if install_dir.exists():
             shutil.rmtree(install_dir)

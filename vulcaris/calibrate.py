@@ -174,7 +174,7 @@ def calibrate_model(
             )
             failed_profile = LaunchProfile(
                 schema_version="1.2.0", installation=installation_id(),
-                benchlm_version=__version__,
+                vulcaris_version=__version__,
                 recorded_at_utc=now_utc_iso(),
                 status="failed",
                 backend_mode=st["backend_mode"],
@@ -233,7 +233,7 @@ def calibrate_model(
         )
         profile = LaunchProfile(
             schema_version="1.2.0", installation=installation_id(),
-            benchlm_version=__version__,
+            vulcaris_version=__version__,
             recorded_at_utc=now_utc_iso(),
             status="failed" if failed else "passed",
             backend_mode=st["backend_mode"],

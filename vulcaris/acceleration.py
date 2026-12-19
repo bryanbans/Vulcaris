@@ -260,7 +260,7 @@ def check_all(main_engine: str | None, gguf: Path, *, include_cpu: bool = True,
                 # A cancelled check says nothing about the device. Keep the earlier result.
                 return rows
             row.update(engine=engine["label"], engine_path=engine["path"], engine_build=build, device_name=name,
-                       driver=drivers.get(name), benchlm=__version__,
+                       driver=drivers.get(name), vulcaris_version=__version__,
                        checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
             rows.append(row)
             save_results([row])

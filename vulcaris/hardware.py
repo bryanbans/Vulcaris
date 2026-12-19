@@ -62,10 +62,22 @@ class HardwareProfile:
         return data
 
 
+ENGINE_RECEIPT = "vulcaris-engine.json"
+LEGACY_ENGINE_RECEIPT = "benchlm-engine.json"  # Written by engines installed before v0.46.0.
+
+
+def engine_receipt(folder) -> Path:
+    """The engine folder's version record, preferring the current name."""
+    folder = Path(folder)
+    legacy = folder / LEGACY_ENGINE_RECEIPT
+    current = folder / ENGINE_RECEIPT
+    return legacy if legacy.is_file() and not current.is_file() else current
+
+
 def installed_engine_backend(hw: HardwareProfile) -> str | None:
     if hw.llama_server_path:
         try:
-            receipt = Path(hw.llama_server_path).with_name("benchlm-engine.json")
+            receipt = engine_receipt(Path(hw.llama_server_path).parent)
             installed = json.loads(receipt.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None

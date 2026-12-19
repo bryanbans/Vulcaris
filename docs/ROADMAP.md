@@ -89,7 +89,7 @@ Setup suggests a direct-answer model for everyday chat, Gemma 3 12B Vision on 12
 
 ### Changes in v0.43.0
 
-Setup explains its suggested model, names the main limit on this PC and offers an alternative. Its final review separates estimated fit, a received reply and passed checks. **Run a benchmark** shows a report card for each run and compares two models on the same case, with correctness deciding before speed. In a Space, owners record decisions linked to exact passages, and staff copies need owner approval before export. See the [0.43.0 changelog](../CHANGELOG.md) and the [release checks](ROADMAP-EVIDENCE.md#windows-0430-release-checks). [BenchLM upgrades](guide/start.md#upgrade-or-uninstall) still require one manual installation.
+Setup explains its suggested model, names the main limit on this PC and offers an alternative. Its final review separates estimated fit, a received reply and passed checks. **Run a benchmark** shows a report card for each run and compares two models on the same case, with correctness deciding before speed. In a Space, owners record decisions linked to exact passages, and staff copies need owner approval before export. See the [0.43.0 changelog](../CHANGELOG.md) and the [release checks](ROADMAP-EVIDENCE.md#windows-0430-release-checks).
 
 Recruit separately for Windows first runs and Linux or macOS preview interest. Record physical hardware separately from simulated budgets, VMs and forced CPU runs. Exclude preview interest, repeat tests and maintainer checks from both pilot counts.
 

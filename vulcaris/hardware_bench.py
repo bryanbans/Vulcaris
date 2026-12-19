@@ -171,7 +171,7 @@ def compare_hardware(
         )
         if allocation_limit < 2.0:
             raise ValueError("Less than 2 GiB is available for the matched GPU runtime target.")
-        for policy in ("benchlm", "llama_cpp_auto_fit"):
+        for policy in ("vulcaris", "llama_cpp_auto_fit"):
             if on_progress:
                 on_progress(f"{budget} GiB / {policy}")
             detected = replace(detect_hardware(config.models_dir), llama_server_path=str(exe))
@@ -234,7 +234,7 @@ def compare_hardware(
                     "ready": ready,
                     "startup_error": coding.get("error") if not ready else None,
                     "gpu_layers": engine.observed_gpu_layers,
-                    "benchlm_expert_override": (coding.get("plan") or {}).get("moe_offload_pattern") if policy == "benchlm" else None,
+                    "expert_override": (coding.get("plan") or {}).get("moe_offload_pattern") if policy == "vulcaris" else None,
                     "requested_cache": kv_quant,
                     "coding_decode_tok_per_sec": round(median(rates), 1) if rates else None,
                     "prefill_tok_per_sec": round(median(prefill_rates), 1) if prefill_rates else None,
@@ -263,7 +263,7 @@ def compare_hardware(
         "kind": "matched_hardware_benchmark",
         "schema_version": "1.0.0",
         "recorded_at_utc": now_utc_iso(),
-        "benchlm_version": __version__,
+        "vulcaris_version": __version__,
         "model_id": model.id,
         "model_name": model.name,
         "model_quantization": model.quantization,

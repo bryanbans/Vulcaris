@@ -23,7 +23,7 @@ Compare the entire hash with the line for that filename before opening it. If th
 
 ## Upgrade or uninstall
 
-**Moving from BenchLM?** Close BenchLM and run the Vulcaris installer manually once. The old updater looks for the former installer name. Keep the same Windows account and data folder to retain your models, chats and settings. Automatic updates are optional and available only in the installed Windows desktop app. The portable ZIP and Python packages stay manual.
+Automatic updates are optional and available only in the installed Windows desktop app. The portable ZIP and Python packages stay manual.
 
 **For future releases**, open the privacy button in Studio’s top bar (for example, **Local**). In **Privacy & network**, select **Check and install on exit** once or enable **Automatic updates** to check at startup. This contacts GitHub for the latest stable release, its signed Windows checksums and the installer. No prompts, models or files are uploaded. Offline Lock pauses updates.
 
@@ -41,7 +41,7 @@ Wait for the verified message. You can cancel a staged update here. Close the CL
 
 Close Vulcaris and its CLI before running the new installer. Choose **Install and open**. Setup installs under `%LOCALAPPDATA%\Programs\Vulcaris` for the current account. Each release gets its own folder under `versions`. The Start menu shortcut points to the new version. Earlier installed versions use disk space until uninstall. Setup blocks downgrades and refuses an unrelated nonempty destination.
 
-Coming from a ZIP? Use the same Windows account and data location. New installations use `%USERPROFILE%\.vulcaris`. If that folder is absent, Vulcaris reuses an existing `%USERPROFILE%\.benchlm` in place. `VULCARIS_HOME` takes precedence over the legacy `BENCHLM_HOME` setting. A temporary `VULCARIS_HOME` set in a terminal does not carry over to the Start menu. Keep using the same environment or set the variable for your account first. Back up important data and keep your ZIP folder until you check the new launch. Setup does not move existing files or rewrite custom paths.
+Coming from a ZIP? Use the same Windows account and data location. Vulcaris keeps its data in `%USERPROFILE%\.vulcaris`, or in the folder named by `VULCARIS_HOME`. A temporary `VULCARIS_HOME` set in a terminal does not carry over to the Start menu. Keep using the same environment or set the variable for your account first. Back up important data and keep your ZIP folder until you check the new launch. Setup does not move existing files or rewrite custom paths.
 
 In **Windows Settings → Apps → Installed apps**, select **Vulcaris → Uninstall** to remove the installed application and shortcut. Your models, chats, preferences and previous ZIP folders remain. Uninstall also removes temporary folders Vulcaris left in `%TEMP%` after a forced close.
 

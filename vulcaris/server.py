@@ -510,7 +510,7 @@ def _create_handler(
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("X-Frame-Options", "SAMEORIGIN")
-                self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'")
+                self.send_header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'self'")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -1005,7 +1005,7 @@ def _create_handler(
             return True
 
         def _is_desktop(self) -> bool:
-            return (self.headers.get("X-Vulcaris-Client", self.headers.get("X-BenchLM-Client")) == "desktop"
+            return (self.headers.get("X-Vulcaris-Client") == "desktop"
                     and self.headers.get("Sec-Fetch-Site") == "same-origin")
 
         def _client_name(self) -> str:
@@ -2723,7 +2723,3 @@ def serve_vulcaris(
         engine.stop()
         server.server_close()
     return 0
-
-
-# Keep imports from pre-rename integrations working.
-serve_benchlm = serve_vulcaris

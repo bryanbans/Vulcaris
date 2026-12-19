@@ -69,8 +69,7 @@ def client_label(user_agent, desktop):
     if desktop:
         return "Desktop UI"
     agent = user_agent.lower()
-    for marker, label in (("vulcaris-terminal", "Vulcaris Terminal"),
-                          ("benchlm-terminal", "Vulcaris Terminal"), ("codex", "Codex CLI"), ("claude-code", "Claude Code"),
+    for marker, label in (("vulcaris-terminal", "Vulcaris Terminal"), ("codex", "Codex CLI"), ("claude-code", "Claude Code"),
                           ("claude-cli", "Claude Code"), ("continue", "Continue"),
                           ("cline", "Cline"), ("aider", "Aider")):
         if marker in agent:

@@ -51,7 +51,8 @@ def receipt(folder: Path) -> dict[str, Any] | None:
     if not (folder / SERVER).is_file():
         return None
     try:
-        data = json.loads((folder / "benchlm-engine.json").read_text("utf-8"))
+        from vulcaris.hardware import engine_receipt
+        data = json.loads(engine_receipt(folder).read_text("utf-8"))
     except (OSError, ValueError):
         data = None
     if not isinstance(data, dict):
@@ -146,8 +147,8 @@ def stage(tag: str, backend: str, progress: Callable[[str], None] = lambda _: No
             raise RuntimeError("The engine archive did not contain llama-server.")
         progress("Checking that the new engine starts…")
         version = _verify_engine(server)
-        (staging / "benchlm-engine.json").write_text(json.dumps({"backend": backend, "version": version, "tag": tag}),
-                                                     encoding="utf-8")
+        (staging / "vulcaris-engine.json").write_text(json.dumps({"backend": backend, "version": version, "tag": tag}),
+                                                      encoding="utf-8")
         if target.exists():
             shutil.rmtree(target)
         staging.rename(target)

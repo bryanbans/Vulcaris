@@ -25,7 +25,7 @@ WORKLOADS: dict[str, str] = {
     "long_prompt": "12K-token prompt verified",
     "within_budget": "Stayed within VRAM budget",
 }
-POLICY_LABELS = {"benchlm": "Vulcaris placement", "llama_cpp_auto_fit": "llama.cpp auto-fit"}
+POLICY_LABELS = {"vulcaris": "Vulcaris placement", "benchlm": "Vulcaris placement", "llama_cpp_auto_fit": "llama.cpp auto-fit"}
 
 
 def published_dir() -> Path:
@@ -105,7 +105,7 @@ def flatten(reports: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "source": report["_source"],
                 "report_file": report["_file"],
                 "recorded_at": report.get("recorded_at_utc"),
-                "benchlm_version": report.get("benchlm_version"),
+                "vulcaris_version": report.get("vulcaris_version") or report.get("benchlm_version"),
                 "gpu": hw.get("gpu"),
                 "gpu_vram_gib": hw.get("gpu_vram_gib"),
                 "vram_budget_gib": row.get("target_gpu_gib"),
@@ -118,15 +118,15 @@ def flatten(reports: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "quantization": report.get("model_quantization"),
                     "context_length": report.get("context_length"),
                     "kv_cache": row.get("requested_cache") or report.get("kv_quant"),
-                    "placement": row.get("policy"),
+                    "placement": "vulcaris" if row.get("policy") == "benchlm" else row.get("policy"),
                     "placement_label": POLICY_LABELS.get(row.get("policy"), row.get("policy")),
                     "vram_budget_gib": row.get("target_gpu_gib"),
                     "headroom_gib": report.get("headroom_gib"),
                     "allocation_target_gib": row.get("allocation_target_gib"),
                     "gpu_layers": row.get("gpu_layers"),
-                    "moe_experts_on_cpu": bool(row.get("benchlm_expert_override")),
+                    "moe_experts_on_cpu": bool(row.get("expert_override") or row.get("benchlm_expert_override")),
                     "engine_build": build,
-                    "benchlm_version": report.get("benchlm_version"),
+                    "vulcaris_version": report.get("vulcaris_version") or report.get("benchlm_version"),
                 },
                 "results": {
                     "ready": bool(row.get("ready")),

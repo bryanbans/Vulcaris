@@ -454,7 +454,7 @@ def _tokenize(text: str) -> list[str]:
 def _page_counts(pages, path, sources):
     """Reuse term frequencies only for the identical ordered document set."""
     if path is not None:
-        digest = hashlib.sha256(b"benchlm-bm25-v1")
+        digest = hashlib.sha256(b"vulcaris-bm25-v1")
         for page in pages:
             for value in (page["name"], page["text"]):
                 raw = value.encode()

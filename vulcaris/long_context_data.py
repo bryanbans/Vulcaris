@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-SCHEMA = "benchlm-long-context-cases-v4"
+SCHEMA = "vulcaris-long-context-cases-v4"
 SYSTEM_PROMPT = (
     "You are a careful analysis assistant. Use only the supplied documents. "
     "If a fact is not present, say that it cannot be determined from the supplied documents. "
@@ -338,7 +338,7 @@ _FILLER_TEMPLATES: tuple[str, ...] = (
 
 
 def _filler_document(pack: str, index: int) -> Document:
-    rng = random.Random(f"benchlm-filler-{pack}-{index}")
+    rng = random.Random(f"benchlm-filler-{pack}-{index}")  # Fixed seed: changing it changes the cases.
     topics = [
         "depot", "signal hut", "pump station", "control room", "maintenance yard",
         "comms hut", "storage bay", "inspection point", "dispatch office", "workshop",

@@ -32,9 +32,10 @@ def batch_flags(args, override=None):
             for key, flag in (("batch", "-b"), ("microbatch", "-ub"))}
 
 
-BENCHLM = "benchlm"
+VULCARIS = "vulcaris"
+LEGACY_VULCARIS = "benchlm"  # The same policy, as saved before v0.46.0.
 NATIVE_FIT = "llama_cpp_fit"
-POLICY_LABELS = {BENCHLM: "Vulcaris placement", NATIVE_FIT: "llama.cpp fit"}
+POLICY_LABELS = {VULCARIS: "Vulcaris placement", NATIVE_FIT: "llama.cpp fit"}
 
 # Decode must improve by at least this much before the native placement replaces Vulcaris's.
 # Smaller differences are within run-to-run noise, and Vulcaris's plan usually leaves more VRAM free.
@@ -129,7 +130,18 @@ def load_results() -> dict[str, dict[str, Any]]:
         return {}
     if not isinstance(raw, dict) or raw.get("version") != _CACHE_VERSION or not isinstance(raw.get("results"), dict):
         return {}
-    return {k: v for k, v in raw["results"].items() if isinstance(v, dict) and v.get("winner") in POLICY_LABELS}
+    results = {}
+    for key, value in raw["results"].items():
+        if not isinstance(value, dict):
+            continue
+        if value.get("winner") == LEGACY_VULCARIS:
+            value["winner"] = VULCARIS
+        arms = value.get("arms")
+        if isinstance(arms, dict) and LEGACY_VULCARIS in arms:
+            arms[VULCARIS] = arms.pop(LEGACY_VULCARIS)
+        if value.get("winner") in POLICY_LABELS:
+            results[key] = value
+    return results
 
 
 def _write_results(results: dict[str, dict[str, Any]]) -> None:
@@ -193,19 +205,19 @@ def measure_upstream(upstream: str, *, turns: int = MEASURE_TURNS, tokens: int =
     }
 
 
-def choose_winner(benchlm: dict[str, Any] | None, native: dict[str, Any] | None) -> str:
+def choose_winner(ours: dict[str, Any] | None, native: dict[str, Any] | None) -> str:
     """Keep Vulcaris's plan unless llama.cpp's fit decodes measurably faster."""
-    if not benchlm or not native:
-        return BENCHLM if benchlm or not native else NATIVE_FIT
-    if native["decode_tok_per_sec"] >= benchlm["decode_tok_per_sec"] * (1 + MIN_GAIN):
+    if not ours or not native:
+        return VULCARIS if ours or not native else NATIVE_FIT
+    if native["decode_tok_per_sec"] >= ours["decode_tok_per_sec"] * (1 + MIN_GAIN):
         return NATIVE_FIT
-    return BENCHLM
+    return VULCARIS
 
 
 def summarize(result: dict[str, Any]) -> str:
-    winner = result.get("winner", BENCHLM)
+    winner = result.get("winner", VULCARIS)
     arms = result.get("arms") or {}
-    ours, theirs = arms.get(BENCHLM) or {}, arms.get(NATIVE_FIT) or {}
+    ours, theirs = arms.get(VULCARIS) or {}, arms.get(NATIVE_FIT) or {}
     if ours.get("decode_tok_per_sec") and theirs.get("decode_tok_per_sec"):
         return (
             f"{POLICY_LABELS[winner]} kept: Vulcaris {ours['decode_tok_per_sec']} tok/s, "

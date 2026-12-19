@@ -28,7 +28,7 @@ The stock arm requested `-ngl auto --fit on --fit-target 1024`. BenchLM requeste
 
 ## Repeat on Windows
 
-Use the [v0.23.0 Windows ZIP](https://github.com/bryanbans/BenchLM/releases/tag/v0.23.0), install the CUDA engine and the indicated catalog model, then exit Studio and close competing inference jobs. Open PowerShell in the extracted directory. Choose unused output filenames. The runtime hash pins the tested server and libraries. If your build differs, record its digest and treat it as a separate experiment.
+Use the [v0.23.0 Windows ZIP](https://github.com/bryanbans/Vulcaris/releases/tag/v0.23.0), install the CUDA engine and the indicated catalog model, then exit Studio and close competing inference jobs. Open PowerShell in the extracted directory. Choose unused output filenames. The runtime hash pins the tested server and libraries. If your build differs, record its digest and treat it as a separate experiment.
 
 ```powershell
 $runtime = "c484c804a09e2c671dee3a92ee429f81d05ee36c7e65b06550e3a5e7f07573e1"

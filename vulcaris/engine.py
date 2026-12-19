@@ -26,7 +26,7 @@ from vulcaris.gguf_check import check_gguf, describe_failure, explain_engine_fai
 from vulcaris.hardware import HardwareProfile, detect_hardware, engine_hardware, installed_engine_backend, native_subprocess_env, sample_nvidia_vram_gib
 from vulcaris.models import ModelSpec, get_model, load_catalog, model_from_gguf
 from vulcaris.placement import (
-    BENCHLM, NATIVE_FIT, choose_winner, forget_result, load_results, measure_upstream,
+    VULCARIS, NATIVE_FIT, choose_winner, forget_result, load_results, measure_upstream,
     NATIVE_BATCHES, native_fit_command, new_result, placement_eligible, placement_key, save_result, summarize,
 )
 from vulcaris.planner import (PARALLEL_CHOICES, ExecutionPlan, choose_parallel, plan_automatic, plan_execution,
@@ -536,7 +536,7 @@ class BenchEngine:
                     self.upstream_port = listener.getsockname()[1]
             cmd = self._launch_command(llama_bin, plan, resolved_gguf, resolved_mmproj)
             placement_cmd = list(cmd)
-            policy, key, race, placement_info = BENCHLM, None, False, None
+            policy, key, race, placement_info = VULCARIS, None, False, None
             if placement == "stock":
                 policy = NATIVE_FIT
                 placement_info = {"policy": policy, "phase": "stock"}
@@ -545,7 +545,7 @@ class BenchEngine:
                 if _gpu_layers_override is not None or _force_full_moe_cpu or _oom_retries:
                     eligible, why = False, "Placement was adjusted after a memory error."
                 if not eligible:
-                    placement_info = {"policy": BENCHLM, "phase": "skipped", "summary": why}
+                    placement_info = {"policy": VULCARIS, "phase": "skipped", "summary": why}
                 else:
                     key = placement_key(
                         gguf=str(resolved_gguf), mmproj=str(resolved_mmproj) if resolved_mmproj else None,
@@ -559,7 +559,7 @@ class BenchEngine:
                     else:
                         race = True
                         placement_info = {
-                            "policy": BENCHLM, "phase": "comparing",
+                            "policy": VULCARIS, "phase": "comparing",
                             "summary": "Timing Vulcaris placement and llama.cpp fit to start with the faster one.",
                         }
             if policy == NATIVE_FIT:
@@ -1068,15 +1068,15 @@ class BenchEngine:
         arms: dict[str, Any] = {}
         self._log("Timing Vulcaris placement.")
         try:
-            arms[BENCHLM] = self._measure_arm(upstream_a)
+            arms[VULCARIS] = self._measure_arm(upstream_a)
         except Exception as exc:  # timing failure leaves the working plan in place
             self._log(f"Placement timing failed: {exc}")
             self._finish_ready(proc_a, {
-                "policy": BENCHLM, "phase": "done",
+                "policy": VULCARIS, "phase": "done",
                 "summary": "Vulcaris placement kept. Timing did not complete, so nothing was saved.",
             })
             return
-        self._log(f"Vulcaris placement: {arms[BENCHLM]['decode_tok_per_sec']} tok/s. Trying llama.cpp fit.")
+        self._log(f"Vulcaris placement: {arms[VULCARIS]['decode_tok_per_sec']} tok/s. Trying llama.cpp fit.")
 
         note = None
         try:
@@ -1101,7 +1101,7 @@ class BenchEngine:
         if note:
             self._log(note)
 
-        winner = choose_winner(arms.get(BENCHLM), arms.get(NATIVE_FIT))
+        winner = choose_winner(arms.get(VULCARIS), arms.get(NATIVE_FIT))
         result = new_result(winner, arms, note)
         result.update({
             "model_id": ctx["model_id"], "model_file": Path(ctx["gguf_path"]).name,

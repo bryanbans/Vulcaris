@@ -5992,7 +5992,7 @@
             <div class="lookup-settings">${escapeHtml(row.os || '')}${row.ram_gib ? ` · ${Math.round(row.ram_gib)} GB RAM` : ''}${row.source === 'this_pc' ? ' · <span class="badge accent">This PC</span>' : ''}</div></td>
           <td><strong>${escapeHtml(row.model_name || row.model_id)}</strong>
             <div class="lookup-settings">${escapeHtml(s.quantization || '')} · ${Number(s.context_length).toLocaleString()} ctx · ${escapeHtml((s.kv_cache || '').toUpperCase())} cache · ${escapeHtml(s.placement_label || '')}${s.moe_experts_on_cpu ? ' · MoE experts split to RAM' : ''}<br>
-            llama.cpp ${escapeHtml(s.engine_build || '?')} · Vulcaris ${escapeHtml(s.benchlm_version || '?')}${s.headroom_gib != null ? ` · ${escapeHtml(String(s.headroom_gib))} GiB headroom` : ''} · ${escapeHtml((row.recorded_at || '').slice(0, 10))}</div></td>
+            llama.cpp ${escapeHtml(s.engine_build || '?')} · Vulcaris ${escapeHtml(s.vulcaris_version || '?')}${s.headroom_gib != null ? ` · ${escapeHtml(String(s.headroom_gib))} GiB headroom` : ''} · ${escapeHtml((row.recorded_at || '').slice(0, 10))}</div></td>
           <td>${escapeHtml(speed)}${prefill}</td>
           <td><div class="lookup-done">${done}</div>
             <div class="lookup-settings">Coding ${r.coding_passed}/${r.coding_total} · Tools ${r.tools_passed}/${r.tools_total}${r.longest_verified_prompt ? ` · ${Number(r.longest_verified_prompt).toLocaleString()}-token prompt verified` : ''}</div></td>
@@ -6026,7 +6026,7 @@
         ['KV cache', r => (r.settings.kv_cache || '').toUpperCase()],
         ['Placement', r => r.settings.placement_label],
         ['Engine', r => `llama.cpp ${r.settings.engine_build || '?'}`],
-        ['Vulcaris', r => r.settings.benchlm_version],
+        ['Vulcaris', r => r.settings.vulcaris_version],
         ['Decode speed', r => r.results.decode_tok_per_sec ? `${r.results.decode_tok_per_sec} tok/s` : 'n/a'],
         ['Prefill speed', r => r.results.prefill_tok_per_sec ? `${r.results.prefill_tok_per_sec} tok/s` : 'n/a'],
         ['Coding tasks', r => `${r.results.coding_passed}/${r.results.coding_total}`],

@@ -1,7 +1,7 @@
 """Replay recovery with an isolated home and installed Windows CUDA runtime.
 
 Requires the verified Qwen2.5 Coder 7B Q4_K_M model and installed engine under
---source-home (default ~/.benchlm), and a free local port 4141. Hard links for
+--source-home (default ~/.vulcaris, or ~/.benchlm from before the rename), and a free local port 4141. Hard links for
 the runtime require the temporary directory and source home on the same volume.
 The source files are read only. This opens and terminates two source desktops.
 """
@@ -20,7 +20,8 @@ import secrets
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--source-home", type=Path, default=Path.home() / ".benchlm")
+default_home = next((p for p in (Path.home() / ".vulcaris", Path.home() / ".benchlm") if p.is_dir()), Path.home() / ".vulcaris")
+parser.add_argument("--source-home", type=Path, default=default_home)
 parser.add_argument("--desktop-exe", type=Path, help="Test a packaged Windows desktop instead of the source entry point.")
 args = parser.parse_args()
 test_home = tempfile.TemporaryDirectory(prefix="vulcaris-desktop-recovery-")

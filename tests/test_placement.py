@@ -71,9 +71,9 @@ class PlacementRulesTest(unittest.TestCase):
     def test_native_must_be_measurably_faster(self):
         ours = {"decode_tok_per_sec": 40.0}
         self.assertEqual(placement.choose_winner(ours, {"decode_tok_per_sec": 46.5}), placement.NATIVE_FIT)
-        self.assertEqual(placement.choose_winner(ours, {"decode_tok_per_sec": 40.5}), placement.BENCHLM)
-        self.assertEqual(placement.choose_winner(ours, {"decode_tok_per_sec": 30.0}), placement.BENCHLM)
-        self.assertEqual(placement.choose_winner(ours, None), placement.BENCHLM)
+        self.assertEqual(placement.choose_winner(ours, {"decode_tok_per_sec": 40.5}), placement.VULCARIS)
+        self.assertEqual(placement.choose_winner(ours, {"decode_tok_per_sec": 30.0}), placement.VULCARIS)
+        self.assertEqual(placement.choose_winner(ours, None), placement.VULCARIS)
 
     def test_key_ignores_port_and_tracks_settings(self):
         args = dict(gguf="m.gguf", mmproj=None, binary="llama-server", gpus=[{"name": "GPU", "vram_gb": 16}])
@@ -92,7 +92,7 @@ class PlacementRulesTest(unittest.TestCase):
 
     def test_results_are_saved_and_forgotten(self):
         placement.clear_results()
-        result = placement.new_result(placement.NATIVE_FIT, {"benchlm": {"decode_tok_per_sec": 1}})
+        result = placement.new_result(placement.NATIVE_FIT, {"vulcaris": {"decode_tok_per_sec": 1}})
         placement.save_result("k1", result)
         self.assertEqual(placement.load_results()["k1"]["winner"], placement.NATIVE_FIT)
         placement.forget_result("k1")
@@ -150,7 +150,7 @@ class PlacementRaceTest(unittest.TestCase):
         self.assertIn("-ot", self.started[1].cmd)
         self.assertIs(self.engine.state.process, self.started[1])
         self.assertEqual(self.engine.state.lifecycle, "ready")
-        self.assertEqual(placement.load_results()["race-key"]["winner"], placement.BENCHLM)
+        self.assertEqual(placement.load_results()["race-key"]["winner"], placement.VULCARIS)
 
     def test_falls_back_when_llama_cpp_fit_does_not_start(self):
         with patch.object(self.engine, "_start_engine_process", side_effect=self._start), \
@@ -161,7 +161,7 @@ class PlacementRaceTest(unittest.TestCase):
         self.assertEqual(self.engine.state.lifecycle, "ready")
         self.assertNotIn("--fit", self.engine.state.process.cmd)
         saved = placement.load_results()["race-key"]
-        self.assertEqual(saved["winner"], placement.BENCHLM)
+        self.assertEqual(saved["winner"], placement.VULCARIS)
         self.assertIn("did not start", saved["note"])
 
     def test_stops_quietly_when_the_user_moves_on(self):

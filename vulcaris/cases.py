@@ -16,7 +16,8 @@ from uuid import uuid4
 from vulcaris.models import load_catalog
 from vulcaris.storage import vulcaris_home
 
-BUNDLE = "benchlm.case/1"
+BUNDLE = "vulcaris.case/1"
+LEGACY_BUNDLE = "benchlm.case/1"  # Case files exported before v0.46.0.
 MAX_BUNDLE = 24 * 1024 * 1024
 _PY_FILE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,60}\.py$")
 _RAISES_RE = re.compile(r"^raises\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.+)$")
@@ -469,7 +470,7 @@ def export_bundle(key, runs, include_sources=False):
 
 
 def import_bundle(bundle):
-    if not isinstance(bundle, dict) or bundle.get("format") != BUNDLE:
+    if not isinstance(bundle, dict) or bundle.get("format") not in (BUNDLE, LEGACY_BUNDLE):
         raise ValueError("Choose a Vulcaris case bundle (version 1).")
     key = clean_text(bundle.get("case_id"), 100)
     builtin = key in ("night-signals-v1/saturday", "night-signals-v1/matinee")

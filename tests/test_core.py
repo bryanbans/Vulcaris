@@ -670,7 +670,7 @@ class TestFinderCalibrationAndCodingEval(unittest.TestCase):
             # Save a real measured failed run for 70B to ensure failures stay visible
             failed = LaunchProfile(
                 schema_version="1.0.0",
-                benchlm_version="0.2.0",
+                vulcaris_version="0.2.0",
                 recorded_at_utc="2026-12-06T00:00:00Z",
                 status="failed",
                 backend_mode="llama-server",

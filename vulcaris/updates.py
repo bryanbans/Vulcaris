@@ -259,7 +259,7 @@ class Updates:
             path, expected, tag = self.pending
             check_file(path, expected)
             (vulcaris_home() / "last-update.txt").write_text(f"{tag} {expected}", encoding="ascii")
-            subprocess.Popen([str(path), "/BENCHLMAUTO=yes", "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
+            subprocess.Popen([str(path), "/VULCARISAUTO=yes", "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
                              cwd=path.parent, env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
 
 

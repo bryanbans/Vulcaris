@@ -21,7 +21,8 @@ FIELDS = (
 
 def engine_build(binary):
     try:
-        receipt = Path(binary).with_name("benchlm-engine.json")
+        from vulcaris.hardware import engine_receipt
+        receipt = engine_receipt(Path(binary).parent)
         version = json.loads(receipt.read_text("utf8"))["version"]
         match = (re.search(r"\bbuild\s+(\d+)\b", version, re.I)
                  or re.search(r"version:\s*b?(\d+)\b(?!\.)", version, re.I))
