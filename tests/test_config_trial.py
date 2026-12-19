@@ -231,10 +231,11 @@ class ServerTests(unittest.TestCase):
             model = SimpleNamespace(id="qwen2.5-coder-7b", name="Qwen 2.5 Coder 7B", local_path=str(root / "m.gguf"),
                                     context_length=32768, capabilities=[])
 
-            def wait():
+            def wait(done=lambda state: True):
+                # A job starts in the background, so also wait for its result to appear.
                 for _ in range(200):
                     state = call("/api/setup-check")[1]
-                    if not state["job"]["running"]:
+                    if not state["job"]["running"] and done(state):
                         return state
                     time.sleep(0.05)
                 self.fail("The setup check did not finish.")
@@ -270,7 +271,7 @@ class ServerTests(unittest.TestCase):
 
                     launched.clear()
                     call("/api/setup-check", {"action": "revert"})
-                    state = wait()
+                    state = wait(lambda s: s.get("last_revert"))
                     self.assertEqual(engine.config.runtime_profile, "quality")
                     self.assertIsNone(state["previous"])
                     outcome = state["last_revert"]["reverted"]

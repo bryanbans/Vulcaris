@@ -620,7 +620,9 @@ def _create_handler(
                                              output_tokens=int(query.get("output_tokens", ["0"])[0]))
                     elif selected:
                         models = [m for m in engine.all_models(wl) if m.id == selected]
-                        rec = recommend_for_hardware(engine_hardware(engine.hardware), wl, kv_q, models=models,
+                        from vulcaris.routing import planning_hardware
+                        rec = recommend_for_hardware(planning_hardware(engine_hardware(engine.hardware), engine.state),
+                                                     wl, kv_q, models=models,
                                                      runtime_profile=engine.config.runtime_profile,
                                                      reserve_gb=reserve, explicit_model=True)
                     else:

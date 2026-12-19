@@ -25,5 +25,23 @@ class TestEverydayChatPrefersDirectAnswers(unittest.TestCase):
         self.assertEqual(recommend_for_hardware(hw, "chat", models=reasoning_only).model["id"], "deepseek-r1-distill-14b")
 
 
+class TestSetupCountsTheLoadedModelAsFreeable(unittest.TestCase):
+    def test_running_model_memory_is_reclaimed(self) -> None:
+        from dataclasses import replace
+        from types import SimpleNamespace
+        from vulcaris.hardware import GPUDevice
+        from vulcaris.optimize import recommendation
+        hw = _mock_hw(16.0, 28.0)
+        busy = replace(hw, gpus=[GPUDevice(0, "Test RTX GPU", 16.0, 4.0, "cuda")])
+        loaded = SimpleNamespace(active_plan=SimpleNamespace(vram_allocated_gb=11.0, ram_allocated_gb=0.0),
+                                 backend_mode="llama-server", lifecycle="ready")
+        engine = SimpleNamespace(hardware=busy, state=loaded, all_models=load_catalog,
+                                 config=SimpleNamespace(runtime_profile="balanced"))
+        self.assertEqual(recommendation(engine, "vision").model["id"], "gemma-3-12b-vision")
+        engine.state = SimpleNamespace(active_plan=None, backend_mode="idle", lifecycle="idle")
+        self.assertNotEqual(recommendation(engine, "vision").model["id"], "gemma-3-12b-vision",
+                            "memory used by another app is not reclaimed")
+
+
 if __name__ == "__main__":
     unittest.main()

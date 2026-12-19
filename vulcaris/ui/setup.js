@@ -12,7 +12,7 @@ const setupGuide = (() => {
   ];
   let page, version = 0, task, model, rec, timer, hw, tested, testedFor, replyMs, backend, selected, draftId, changeEngine;
   // A description of the assistant the owner wants; it picks the task, and Finish creates or returns to the assistant.
-  let request = '', reason = '', resume = null, existing = false;
+  let request = '', reason = '', resume = null, existing = false, returnTo = '';
   const taskNames = {chat:'Everyday chat',coding:'Coding',vision:'Images'};
   const current = id => dialog.open && id === version;
   const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:1});
@@ -508,7 +508,7 @@ const setupGuide = (() => {
     };
     if (forAssistant) {
       add(body,'p',existing ? 'Next, Vulcaris opens your assistant with this model.' :
-        resume ? 'Next, Vulcaris returns to your assistant so you can create it.' :
+        returnTo ? `Next, Vulcaris returns to ${returnTo}.` : resume ? 'Next, Vulcaris returns to your assistant so you can create it.' :
         'Next, Vulcaris suggests a setup for your assistant from what you described. You review it before anything is created.','guideHint');
     } else if (task === 'vision') {
       add(body,'p','In chat, use the attachment button to add a screenshot, then ask a question about it.','guideHint');
@@ -523,7 +523,7 @@ const setupGuide = (() => {
     }
     if (resume || request) {
       extra(add(body,'div',null,'wizard-actions'),'Save and open chat',() => save('chat'));
-      primary(existing ? 'Save and open your assistant' : resume ? 'Save and return to your assistant' :
+      primary(existing ? 'Save and open your assistant' : returnTo ? `Save and return to ${returnTo}` : resume ? 'Save and return to your assistant' :
         'Save and create my assistant',() => save('assistant'));
     } else primary('Save and open chat',() => save('chat'));
   }
@@ -531,6 +531,7 @@ const setupGuide = (() => {
     if (dialog.open) return;
     request = options.request || '';
     resume = options.resume || null;
+    returnTo = options.returnTo || '';
     existing = !!options.existing;
     reason = options.reason || '';
     task = options.task || 'chat';

@@ -599,7 +599,8 @@ const nativeBench = (() => {
         stats: [['First token', fmt(r.first_token_ms)+' ms'], ['Model load', fmt(r.load_s)+' s'],
                 ['Chat checks', r.chat_checks_passed+' / '+r.chat_checks_total]],
         hardware: [gpu, cpu],
-        settings: `${pretty(r.placement)} · ${Number(r.context_length).toLocaleString()}-token context · ${cache} cache · ${r.threads} threads`,
+        settings: `${pretty(r.placement)} · ${Number(r.context_length).toLocaleString()}-token context · ${cache} cache · ${r.threads} threads` +
+          (r.image_projector_loaded ? ' · image projector loaded' : ''),
         footer: [run, info.app ? 'Vulcaris '+info.app : 'Vulcaris', info.build ? 'llama.cpp '+info.build : null,
                  new Date().toLocaleDateString(undefined,{month:'short',year:'numeric'})].filter(Boolean).join(' · ')};
     }
@@ -792,7 +793,7 @@ const nativeBench = (() => {
       const setup = !ready || !el('Model').value;
       el('Run').disabled = data.tuning || stopping;
       if (target && target.settings.model_id !== el('Model').value) target = null;
-      el('Pair').hidden = !!seconds;
+      el('Pair').hidden = !!seconds || !!allModels.find(r => r.model.id === el('Model').value)?.model.mmproj_filename;
       el('Pair').textContent = target ? 'Compare '+target.choice+' with llama.cpp · 5 pairs' : 'Compare stock and Vulcaris · 5 pairs';
       el('Pair').disabled = busy || setup || data.tuning;
       if (!busy && !seconds) {
@@ -843,7 +844,9 @@ const nativeBench = (() => {
       if (id !== generation) return;
       ready = !!hw.llama_server_path;
       tuning.machine(el('Machine'),hw);
-      const models = allModels.map(r=>r.model).filter(m=>m.local_path && m.sha256 && !m.mmproj_filename && m.capabilities.includes('chat'));
+      // Image models run their baseline with the projector loaded; tuned comparisons stay text-only.
+      const models = allModels.map(r=>r.model).filter(m=>m.local_path && m.sha256 && m.capabilities.includes('chat')
+        && (!m.mmproj_filename || (m.local_mmproj_path && !target)));
       const last = requestedModel || target?.settings.model_id || el('Model').value;
       requestedModel = null;
       el('Model').replaceChildren(...(models.length ? models.map(m=>new Option(m.name,m.id)) : [new Option('No eligible models','')]));

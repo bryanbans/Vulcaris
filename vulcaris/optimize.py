@@ -229,7 +229,9 @@ PRESETS = {"quality": "Context & Precision", "balanced": "Balanced", "max_speed"
 def recommendation(engine, task, kv_quant=None, reserve_gb=0.0, *,
                    input_tokens=None, output_tokens=None, model_id=None):
     """Use local evidence only for the workload and placement actually measured."""
-    hw = engine_hardware(engine.hardware)
+    from vulcaris.routing import planning_hardware
+    # Memory held by Vulcaris's own loaded model is available to whichever model is chosen next.
+    hw = planning_hardware(engine_hardware(engine.hardware), getattr(engine, "state", None))
     models = engine.all_models()
     profile = engine.config.runtime_profile
     if model_id or input_tokens is not None or output_tokens is not None:
@@ -518,9 +520,12 @@ class Optimizer:
                 from vulcaris.models import get_model
                 model_id = payload.get("model_id")
                 spec = get_model(model_id)
-                if (not spec or not spec.sha256 or spec.mmproj_filename or "chat" not in spec.capabilities
+                # Image models may run a plain baseline, with their projector, but no comparisons.
+                plain = payload.get("preset") is None and payload.get("paired") is not True
+                if (not spec or not spec.sha256 or (spec.mmproj_filename and not plain) or "chat" not in spec.capabilities
                         or not any(m.id == model_id and m.local_path for m in self.engine.all_models())):
-                    raise ValueError("Install a verified catalog text model first.")
+                    raise ValueError("Install a verified catalog text model first." if not spec or not spec.mmproj_filename
+                                     else "Comparisons use text models. Run a baseline for this image model instead.")
                 if not hw.llama_server_path:
                     raise ValueError("Set up the local engine first.")
                 key = (model_id, duration)

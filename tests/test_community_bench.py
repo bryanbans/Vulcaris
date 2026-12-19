@@ -35,6 +35,23 @@ class CommunityBenchmarkTests(unittest.TestCase):
             vram=None, load_s=2, first_ms=120, speed=5, checks=1, response="private",
             outcomes={"Fact lookup": True, "Arithmetic": False, "private": True})))
 
+    def test_image_model_baseline_loads_projector_but_comparisons_stay_text_only(self):
+        from vulcaris.models import get_model
+        spec = get_model("gemma-3-12b-vision")
+        self.assertTrue(spec.mmproj_filename)
+        bench.BenchEngine.return_value.all_models.return_value = [SimpleNamespace(id=spec.id, local_path="private")]
+        report = bench.benchmark(SimpleNamespace(), spec.id, 4096, "f16", lambda _: None,
+                                 worker=bench.BenchEngine.return_value)
+        self.assertTrue(report["image_projector_loaded"])
+        self.assertNotIn("private", json.dumps(report))
+        with self.assertRaises(ValueError):
+            bench.benchmark(SimpleNamespace(), spec.id, 4096, "f16", lambda _: None,
+                            worker=bench.BenchEngine.return_value, comparison={})
+        text = bench.benchmark(SimpleNamespace(), self.model, 4096, "f16", lambda _: None,
+                               worker=SimpleNamespace(all_models=lambda: [SimpleNamespace(id=self.model, local_path="p")],
+                                                      hardware=bench.BenchEngine.return_value.hardware))
+        self.assertNotIn("image_projector_loaded", text)
+
     @patch("vulcaris.optimize._measured")
     @patch("vulcaris.screening.compare")
     def test_paired_saved_preset(self, compare, measured):

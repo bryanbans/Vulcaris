@@ -21,7 +21,10 @@ def benchmark(config, model_id, context, cache, progress, *, worker=None, cancel
         context = preset.plan["recommended_context"]
         cache = preset.plan["kv_quant"]
     spec = get_model(model_id)
-    if not spec or not spec.sha256 or spec.mmproj_filename or "chat" not in spec.capabilities:
+    # A baseline of a catalog image model runs with its projector loaded, as it runs in chat.
+    # Comparisons and studies stay text-only.
+    plain = preset is None and comparison is None and study is None
+    if not spec or not spec.sha256 or (spec.mmproj_filename and not plain) or "chat" not in spec.capabilities:
         raise ValueError("Choose a pinned chat-capable text model from the catalog.")
     if not 512 <= context <= spec.context_length:
         raise ValueError(f"Choose a context between 512 and {spec.context_length} tokens.")
@@ -91,6 +94,8 @@ def benchmark(config, model_id, context, cache, progress, *, worker=None, cancel
         checks={name: result["outcomes"][name] for name in CHECK_NAMES["chat"]},
         chat_checks_passed=result["checks"], chat_checks_total=2,
     )
+    if spec.mmproj_filename:
+        report["image_projector_loaded"] = True
     if preset:
         report.update(kind="tuned_chat_benchmark", preset=preset.measurement["preset"],
                       tuning_task=preset.workload, reserve_gib=reserve)

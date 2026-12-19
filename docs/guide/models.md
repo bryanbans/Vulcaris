@@ -65,6 +65,8 @@ A report from a CPU-only laptop, integrated GPU or 4–8 GB card helps others ju
 .\vulcaris-cli.exe bench-hardware qwen2.5-coder-1.5b --export result.json
 ```
 
+Image models from the catalog, such as Gemma 3 12B Vision, run the baseline with their image projector loaded, the way they run in chat. Comparisons with presets and Optimize My PC use text models.
+
 To post a result as a picture, open **Save or share results** after a Quick baseline. The **Result card** shows the model, measured speed, first token, load time, chat checks, hardware models, memory and settings. **Save image** writes a PNG, **Copy image** and **Copy as text** use the clipboard, and **Show GPU and CPU model names** can be turned off. A missed chat check stays on the card.
 
 Review the file yourself. A [hardware report](https://github.com/bryanbans/Vulcaris/issues/new?template=hardware-benchmark.yml) is optional and public. Include the actual hardware, OS, runtime, power mode and any limits you imposed. Use a standalone Quick baseline. Leave out private paths, usernames, logs and screenshots containing personal details. If setup failed before a report was created, describe the failing step and error with identifying information removed.

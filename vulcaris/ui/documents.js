@@ -3621,7 +3621,7 @@ const scanTable = (() => {
     const btn = node('button', 'btn', 'Set up a model for images');
     btn.type = 'button';
     btn.onclick = () => setupGuide.open({task: 'vision', reason: 'Scan to table needs a model that reads images.',
-                                          resume: () => switchView('tables')});
+                                          resume: () => switchView('tables'), returnTo: 'Scan to table'});
     note.append(btn);
   }
 
