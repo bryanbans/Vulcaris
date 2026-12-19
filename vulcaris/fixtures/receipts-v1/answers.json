@@ -1,0 +1,283 @@
+[
+ {
+  "file": "receipt-01.png",
+  "vendor": "Maple Street Hardware",
+  "date": "2026-11-03",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Wood screws 2in",
+    "amount": 6.49
+   },
+   {
+    "description": "Hinge set",
+    "amount": 12.98
+   },
+   {
+    "description": "Sandpaper pack",
+    "amount": 4.25
+   }
+  ],
+  "subtotal": 23.72,
+  "tax": 1.66,
+  "total": 25.38,
+  "true_total": 25.38
+ },
+ {
+  "file": "receipt-02.png",
+  "vendor": "Bluebird Cafe",
+  "date": "2026-11-04",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Oat latte",
+    "amount": 4.75
+   },
+   {
+    "description": "Blueberry muffin",
+    "amount": 3.5
+   }
+  ],
+  "subtotal": 8.25,
+  "tax": 0.68,
+  "total": 8.93,
+  "true_total": 8.93
+ },
+ {
+  "file": "receipt-03.png",
+  "vendor": "Northgate Office Supply",
+  "date": "2026-11-07",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Printer paper A4 x5",
+    "amount": 31.95
+   },
+   {
+    "description": "Black toner",
+    "amount": 64.0
+   },
+   {
+    "description": "Stapler",
+    "amount": 11.49
+   },
+   {
+    "description": "Binder clips",
+    "amount": 3.99
+   }
+  ],
+  "subtotal": 111.43,
+  "tax": 6.69,
+  "total": 118.12,
+  "true_total": 118.12
+ },
+ {
+  "file": "receipt-04.png",
+  "vendor": "Café Lumière",
+  "date": "2026-11-08",
+  "currency": "€",
+  "items": [
+   {
+    "description": "Croissant",
+    "amount": 2.4
+   },
+   {
+    "description": "Espresso",
+    "amount": 2.1
+   },
+   {
+    "description": "Jus d'orange",
+    "amount": 3.8
+   }
+  ],
+  "subtotal": 8.3,
+  "tax": 0.83,
+  "total": 9.13,
+  "true_total": 9.13
+ },
+ {
+  "file": "receipt-05.png",
+  "vendor": "Riverside Pharmacy",
+  "date": "2026-11-10",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Allergy tablets",
+    "amount": 9.99
+   },
+   {
+    "description": "Bandages",
+    "amount": 5.49
+   }
+  ],
+  "subtotal": 15.48,
+  "tax": 0.0,
+  "total": 15.48,
+  "true_total": 15.48
+ },
+ {
+  "file": "receipt-06.png",
+  "vendor": "Harbour Fish & Chips",
+  "date": "2026-11-12",
+  "currency": "£",
+  "items": [
+   {
+    "description": "Cod and chips",
+    "amount": 9.5
+   },
+   {
+    "description": "Mushy peas",
+    "amount": 2.2
+   },
+   {
+    "description": "Tea",
+    "amount": 1.6
+   }
+  ],
+  "subtotal": 13.3,
+  "tax": 2.66,
+  "total": 15.96,
+  "true_total": 15.96
+ },
+ {
+  "file": "receipt-07.png",
+  "vendor": "Summit Auto Parts",
+  "date": "2026-11-14",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Oil filter",
+    "amount": 8.99
+   },
+   {
+    "description": "Synthetic oil 5qt",
+    "amount": 27.49
+   },
+   {
+    "description": "Wiper blades",
+    "amount": 19.98
+   }
+  ],
+  "subtotal": 56.46,
+  "tax": 3.95,
+  "total": 60.12,
+  "true_total": 60.41
+ },
+ {
+  "file": "receipt-08.png",
+  "vendor": "Green Basket Market",
+  "date": "2026-11-15",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Apples 2lb",
+    "amount": 3.98
+   },
+   {
+    "description": "Bread",
+    "amount": 4.29
+   },
+   {
+    "description": "Eggs dozen",
+    "amount": 3.79
+   },
+   {
+    "description": "Milk 1gal",
+    "amount": 3.49
+   },
+   {
+    "description": "Coffee beans",
+    "amount": 11.99
+   }
+  ],
+  "subtotal": 27.54,
+  "tax": 0.0,
+  "total": 27.54,
+  "true_total": 27.54
+ },
+ {
+  "file": "receipt-09.png",
+  "vendor": "Pixel Print Studio",
+  "date": "2026-11-18",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Poster print 18x24",
+    "amount": 22.0
+   },
+   {
+    "description": "Lamination",
+    "amount": 6.0
+   }
+  ],
+  "subtotal": 28.0,
+  "tax": 2.45,
+  "total": 30.45,
+  "true_total": 30.45
+ },
+ {
+  "file": "receipt-10.png",
+  "vendor": "Oakwood Garden Centre",
+  "date": "2026-11-20",
+  "currency": "£",
+  "items": [
+   {
+    "description": "Compost 40L",
+    "amount": 6.99
+   },
+   {
+    "description": "Tulip bulbs",
+    "amount": 4.5
+   },
+   {
+    "description": "Trowel",
+    "amount": 8.75
+   }
+  ],
+  "subtotal": 20.24,
+  "tax": 4.05,
+  "total": 24.29,
+  "true_total": 24.29,
+  "faint": true
+ },
+ {
+  "file": "receipt-11.png",
+  "vendor": "Downtown Parking",
+  "date": "2026-11-21",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Parking 3 hours",
+    "amount": 12.0
+   }
+  ],
+  "subtotal": 12.0,
+  "tax": 0.0,
+  "total": 12.0,
+  "true_total": 12.0
+ },
+ {
+  "file": "receipt-12.png",
+  "vendor": "Lakeside Hotel",
+  "date": "2026-11-24",
+  "currency": "$",
+  "items": [
+   {
+    "description": "Room 1 night",
+    "amount": 139.0
+   },
+   {
+    "description": "Breakfast",
+    "amount": 18.5
+   },
+   {
+    "description": "City tax",
+    "amount": 4.2
+   }
+  ],
+  "subtotal": 161.7,
+  "tax": 19.4,
+  "total": 181.1,
+  "true_total": 181.1
+ }
+]

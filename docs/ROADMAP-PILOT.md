@@ -151,6 +151,12 @@ Live check in Studio with Qwen 2.5 Coder 7B: *Every Friday at 3pm check our job 
 
 Released in v0.45.1. An empty-profile walkthrough of setup, first chat, assistants, Private Session, Workflows, Power and a restart found empty-profile labels that named a model that was not installed, an imported model's full path in saved chats, and full paths and the account name in the diagnostics bundle. All are fixed and covered by a unit test or a live check. Everyday chat on 12 and 16 GiB now suggests Gemma 3 12B Vision instead of the DeepSeek-R1 reasoning model. Fit still decides first. It was downloaded, resumed after a pause and chatted with live. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements.
 
+## Scan to table
+
+**User question — Can I trust a local model to turn my receipts into numbers?**
+
+Unreleased. The table shows its evidence instead of asking for trust. Each value must be found again in an independent strip reading and points to that place in the image. Code adds up the totals. A row with a mismatch, an unconfirmed value or an unreadable date waits for review with the reason in plain words. The owner's corrections re-run the checks and are noted in the CSV. Tables and image copies are saved under Vulcaris home, never in a Private Session. Saved rows are rebuilt on the server from the model's replies and the owner's edits, so a request cannot mark a row checked. On the 12 bundled receipts, Qwen 2.5 VL 7B read every value correctly and only the receipt with a wrong printed total went to review. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements. Next: photos of real receipts, PDF invoices and a second vision model, scored against an answer key.
+
 ## Evidence and handoff
 
 For each completed change, update the [active roadmap](ROADMAP.md#maintaining-this-plan) in the same commit. Record status, tested revision, scenario, build type, hardware scope, expected and actual results, limitations, restoration path and next decision. Keep raw private evidence local. Link reproducible public evidence only after review.

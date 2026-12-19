@@ -13,7 +13,7 @@ requires-python = ">=3.10"
 dependencies = ["pypdf>=6,<8", "Pillow>=10.1", "pypdfium2>=4,<6"]
 
 [tool.setuptools.package-data]
-vulcaris = ["fixtures/*.pdf", "fixtures/print-shop-v1/*", "ui/*.js", "ui/*.html", "ui/*.svg", "manifest.json", "benchmarks/*.json"]
+vulcaris = ["fixtures/*.pdf", "fixtures/print-shop-v1/*", "fixtures/receipts-v1/*", "ui/*.js", "ui/*.html", "ui/*.svg", "manifest.json", "benchmarks/*.json"]
 
 [project.urls]
 Repository = "https://github.com/bryanbans/Vulcaris"

@@ -3547,3 +3547,548 @@ const assistantBuilder = (() => {
     },
   };
 })();
+
+// Scan to table: receipts and invoices read by the local vision model into a checked table.
+// Each image is read whole as JSON and again in overlapping strips. The server keeps only values
+// found again in a strip, adds up the totals in code and puts anything uncertain up for review.
+const scanTable = (() => {
+  const $ = id => byId(id);
+  const LABELS = {vendor:'Vendor', invoice_number:'Invoice number', date:'Date', due_date:'Due date',
+                  subtotal:'Subtotal', tax:'Tax', total:'Total'};
+  const MONEY = new Set(['subtotal', 'tax', 'total']);
+  const IMAGE_TYPES = /^image\/(png|jpeg|webp|gif|bmp)$/;
+  let presets = null, table = null, images = new Map(), filter = 'all', selected = null;
+  let busy = false, stopAsked = false, wired = false;
+
+  const node = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const isPrivate = () => !!airlockState?.ephemeral_mode;
+  const saved = () => !!table?.id;
+  const visionModels = () => allModels.map(r => r.model).filter(m => m.local_path && m.capabilities.includes('vision')
+    && (!m.mmproj_filename || m.local_mmproj_path));
+  const money = (value, currency) => {
+    if (value == null) return '';
+    try {
+      return Number(value).toLocaleString(undefined, currency ? {style:'currency', currency} : {minimumFractionDigits:2});
+    } catch { return value; }
+  };
+
+  async function api(body) { return localRequest('/api/scan-table', body); }
+
+  function showError(text, target = table ? 'stTableError' : 'stError') {
+    $(target).textContent = text || '';
+  }
+
+  function describeModel() {
+    const models = visionModels();
+    const note = $('stModel');
+    note.replaceChildren();
+    if (models.length) {
+      const running = runningModel(latestStatus);
+      const use = models.find(m => m.id === running?.id) || models.find(m => m.id === selectedModelId) || models[0];
+      note.textContent = `Reads with ${use.name || modelLabel(use.id)} on this PC.` +
+        (running && running.id !== use.id ? ' It replaces the running model while reading.' : '');
+      return;
+    }
+    note.append('This needs a model that reads images. ');
+    const btn = node('button', 'btn', 'Set up a model for images');
+    btn.type = 'button';
+    btn.onclick = () => setupGuide.open({task: 'vision', reason: 'Scan to table needs a model that reads images.',
+                                          resume: () => switchView('tables')});
+    note.append(btn);
+  }
+
+  async function ensureModel() {
+    const models = visionModels();
+    if (!models.length) throw Error('Set up a model that reads images first.');
+    const running = latestStatus?.active_model;
+    const use = models.find(m => m.id === running?.id) || models.find(m => m.id === selectedModelId) || models[0];
+    selectedModelId = use.id;
+    renderModelSelectors();
+    const status = await readyForSources(true);
+    return status.active_model.id;
+  }
+
+  // ---------- images ----------
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(Error('This image could not be opened.'));
+      img.src = src;
+    });
+  }
+
+  function readFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(Error('This file could not be read.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // The model reads a copy at most 1600 pixels wide; strips are cut from the same copy.
+  function canvasFor(img) {
+    const scale = Math.min(1, 1600 / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  function strips(canvas) {
+    const h = canvas.height, w = canvas.width;
+    const n = Math.min(16, Math.max(8, Math.ceil(h / w * 8 / 3)));
+    const step = Math.ceil(h / n), pad = Math.ceil(step * 0.35);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const top = Math.max(0, i * step - pad), bottom = Math.min(h, (i + 1) * step + pad);
+      if (bottom - top < 8) continue;
+      const strip = document.createElement('canvas');
+      strip.width = w; strip.height = bottom - top;
+      strip.getContext('2d').drawImage(canvas, 0, top, w, bottom - top, 0, 0, w, bottom - top);
+      out.push({top, bottom, url: strip.toDataURL('image/png')});
+    }
+    return out;
+  }
+
+  async function ask(model, url, prompt, maxTokens) {
+    const resp = await fetch('/v1/chat/completions', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Vulcaris-Client': 'desktop'},
+      body: JSON.stringify({model, temperature: 0, max_tokens: maxTokens, stream: false, messages: [{role: 'user',
+        content: [{type: 'image_url', image_url: {url}}, {type: 'text', text: prompt}]}]}),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw Error(data.error?.message || data.error || 'The model stopped reading.');
+    return data.choices?.[0]?.message?.content || '';
+  }
+
+  async function imageUrl(name) {
+    if (images.has(name)) return images.get(name);
+    if (!saved()) throw Error('The image is no longer open.');
+    const resp = await fetch(`/api/scan-table/image?table=${table.id}&name=${encodeURIComponent(name)}`);
+    if (!resp.ok) throw Error('The saved image is missing.');
+    const url = await readFile(await resp.blob());
+    images.set(name, url);
+    return url;
+  }
+
+  async function readRow(model, name) {
+    const canvas = canvasFor(await loadImage(await imageUrl(name)));
+    const preset = presets[table.preset];
+    const whole = canvas.toDataURL('image/png');
+    const reply = await ask(model, whole, preset.prompt, 900);
+    const bands = [];
+    for (const strip of strips(canvas)) {
+      if (stopAsked) throw Error('stopped');
+      bands.push({top: strip.top, bottom: strip.bottom, text: await ask(model, strip.url, presets._band_prompt, 220)});
+    }
+    return api({action: 'build', preset: table.preset, reply, bands, name, height: canvas.height});
+  }
+
+  async function storeRow(row) {
+    const at = table.rows.findIndex(r => r.name === row.name);
+    if (at >= 0) table.rows[at] = row;
+    if (saved()) await api({action: 'put_row', table_id: table.id, row});
+  }
+
+  async function readPending() {
+    if (busy || !table) return;
+    const pending = table.rows.filter(r => r.status === 'pending' || r.status === 'error');
+    if (!pending.length) return render();
+    busy = true; stopAsked = false;
+    showError('');
+    render();
+    try {
+      const model = await ensureModel();
+      for (const [i, row] of pending.entries()) {
+        if (stopAsked) break;
+        $('stProgress').textContent = `Reading ${i + 1} of ${pending.length}: ${row.name}`;
+        try {
+          await storeRow(await readRow(model, row.name));
+        } catch (err) {
+          if (err.message === 'stopped') break;
+          row.status = 'error';
+          row.error = err.message;
+          if (!latestStatus || latestStatus.lifecycle !== 'ready') throw err;
+        }
+        render();
+      }
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  async function addFiles(files) {
+    files = [...files].filter(f => IMAGE_TYPES.test(f.type));
+    if (!files.length) return showError('Choose PNG, JPEG, WebP, GIF or BMP images.');
+    if (files.some(f => f.size > 15 * 1024 * 1024)) return showError('Each image can be up to 15 MB.');
+    if (busy) return showError('Wait for the current reading to finish or stop it first.');
+    if (!visionModels().length) { describeModel(); return showError('Set up a model that reads images first.'); }
+    showError('');
+    try {
+      if (!table) await startTable($('stPreset').value, defaultTitle());
+      const taken = new Set(table.rows.map(r => r.name));
+      for (const file of files) {
+        let name = file.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(-120);
+        for (let n = 2; taken.has(name); n++) name = name.replace(/(?: \(\d+\))?(\.\w+)$/, ` (${n})$1`);
+        taken.add(name);
+        const url = file.data || await readFile(file);
+        if (saved()) await api({action: 'put_image', table_id: table.id, name, data: url});
+        images.set(name, url);
+        table.rows.push({name, status: 'pending'});
+      }
+    } catch (err) { return showError(err.message); }
+    render();
+    readPending();
+  }
+
+  function defaultTitle() {
+    const label = presets[$('stPreset').value].label;
+    return `${label} · ${new Date().toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})}`;
+  }
+
+  async function startTable(preset, title) {
+    table = isPrivate() ? {id: null, title, preset, rows: []} : await api({action: 'create', preset, title});
+    images = new Map();
+    selected = null; filter = 'all';
+  }
+
+  async function filesFromDrop(items) {
+    const out = [];
+    const walk = entry => new Promise(resolve => {
+      if (entry.isFile) return entry.file(f => { out.push(f); resolve(); }, () => resolve());
+      if (!entry.isDirectory) return resolve();
+      const reader = entry.createReader();
+      const batch = () => reader.readEntries(async list => {
+        if (!list.length) return resolve();
+        for (const child of list) await walk(child);
+        batch();
+      }, () => resolve());
+      batch();
+    });
+    for (const item of [...items]) {
+      const entry = item.webkitGetAsEntry?.();
+      if (entry) await walk(entry);
+      else if (item.getAsFile?.()) out.push(item.getAsFile());
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  }
+
+  // ---------- rendering ----------
+
+  function chip(row) {
+    const [cls, text] = row.status === 'checked' ? ['ok', '✓ Checked'] : row.status === 'review'
+      ? (row.reviewed ? ['ok', '✓ Reviewed'] : ['review', '! Needs review'])
+      : row.status === 'error' ? ['error', 'Could not read'] : ['wait', busy ? 'Waiting' : 'Not read yet'];
+    return node('span', 'st-chip ' + cls, text);
+  }
+
+  function needsReview(row) { return row.status === 'error' || (row.status === 'review' && !row.reviewed); }
+
+  function render() {
+    $('stBusyBadge').hidden = !busy;
+    if (!table) {
+      $('stStart').hidden = false; $('stTable').hidden = true;
+      describeModel();
+      return;
+    }
+    $('stStart').hidden = true; $('stTable').hidden = false;
+    if (document.activeElement !== $('stName')) $('stName').value = table.title;
+    $('stPrivate').hidden = saved();
+    const rows = table.rows;
+    const done = rows.filter(r => r.fields).length, review = rows.filter(needsReview).length;
+    const pending = rows.filter(r => r.status === 'pending' || r.status === 'error').length;
+    if (!busy) $('stProgress').textContent = rows.length ? `${done} of ${rows.length} read · ${review} to review` : 'No images yet';
+    $('stStop').hidden = !busy;
+    $('stContinue').hidden = busy || !pending;
+    $('stContinue').textContent = `Read ${pending} remaining`;
+    for (const id of ['stCsv', 'stCsvItems']) $(id).disabled = !done;
+    $('stAdd').disabled = busy;
+    for (const tab of document.querySelectorAll('.st-tabs [data-filter]')) {
+      tab.setAttribute('aria-selected', String(tab.dataset.filter === filter));
+      const count = tab.dataset.filter === 'review' ? review : tab.dataset.filter === 'checked' ? done - rows.filter(r => r.fields && needsReview(r)).length : rows.length;
+      tab.textContent = `${{all: 'All', review: 'Needs review', checked: 'Checked'}[tab.dataset.filter]} (${count})`;
+    }
+    const keys = presets[table.preset].fields;
+    const head = node('tr');
+    for (const label of ['File', ...keys.map(k => LABELS[k]), 'Status']) head.append(node('th', null, label));
+    $('stGrid').tHead.replaceChildren(head);
+    const body = $('stGrid').tBodies[0];
+    body.replaceChildren();
+    const shown = rows.filter(r => filter === 'all' || (filter === 'review' ? needsReview(r) : r.fields && !needsReview(r)));
+    for (const row of shown) {
+      const tr = node('tr');
+      tr.tabIndex = 0;
+      tr.setAttribute('aria-selected', String(row.name === selected));
+      tr.append(node('td', null, row.name));
+      for (const key of keys) {
+        const f = row.fields?.[key];
+        const td = node('td', MONEY.has(key) ? 'num' : null,
+          f ? (MONEY.has(key) ? money(f.value, row.currency) : f.value ?? '') : '');
+        if (f && f.value != null && !f.found_again) td.title = 'Not found again in the image';
+        tr.append(td);
+      }
+      const status = node('td'); status.append(chip(row)); tr.append(status);
+      tr.onclick = () => select(row.name);
+      tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(row.name); } };
+      body.append(tr);
+    }
+    if (!shown.length) {
+      const tr = node('tr'), td = node('td', null, filter === 'review' ? 'Nothing waits for review.' : 'No rows here yet.');
+      td.colSpan = keys.length + 2; tr.append(td); body.append(tr);
+    }
+    renderDetail();
+  }
+
+  function select(name) {
+    selected = selected === name ? null : name;
+    render();
+    if (!selected) return;
+    $('stDetail').querySelector('input, button')?.focus({preventScroll: true});
+    if (innerWidth <= 900) $('stDetail').scrollIntoView({block: 'start'});
+  }
+
+  async function edit(row, edits, dateOrder) {
+    try {
+      const next = await api({action: 'recheck', row, edits, date_order: dateOrder});
+      await storeRow(next);
+      showError('');
+    } catch (err) { showError(err.message); }
+    render();
+  }
+
+  function renderDetail() {
+    const box = $('stDetail');
+    const row = table?.rows.find(r => r.name === selected);
+    $('stDetail').parentElement.classList.toggle('with-detail', !!row);
+    box.hidden = !row;
+    if (!row) return box.replaceChildren();
+    const head = node('div', 'st-bar');
+    head.append(node('strong', null, row.name));
+    const end = node('span', 'st-bar-end');
+    const close = node('button', 'btn', 'Close'); close.type = 'button'; close.onclick = () => select(row.name);
+    const remove = node('button', 'btn', 'Remove'); remove.type = 'button';
+    remove.disabled = busy;
+    remove.onclick = async () => {
+      if (!confirm(`Remove ${row.name} from this table?`)) return;
+      try {
+        if (saved()) await api({action: 'remove_image', table_id: table.id, name: row.name});
+        table.rows = table.rows.filter(r => r !== row); images.delete(row.name); selected = null;
+      } catch (err) { showError(err.message); }
+      render();
+    };
+    end.append(remove, close); head.append(end);
+    const picture = node('div', 'st-image');
+    const img = node('img'); img.alt = row.name;
+    imageUrl(row.name).then(url => { img.src = url; }).catch(() => { img.alt = 'The image is missing.'; });
+    picture.append(img);
+    const marks = new Map();
+    const mark = (key, loc) => {
+      if (!loc || !row.height) return;
+      const m = node('div', 'st-mark');
+      m.style.top = (loc.top / row.height * 100) + '%';
+      m.style.height = ((loc.bottom - loc.top) / row.height * 100) + '%';
+      picture.append(m); marks.set(key, m);
+    };
+    const hover = (el, key) => {
+      const on = v => marks.get(key)?.classList.toggle('on', v);
+      el.addEventListener('mouseenter', () => on(true)); el.addEventListener('mouseleave', () => on(false));
+      el.addEventListener('focusin', () => { on(true); marks.get(key)?.scrollIntoView({block: 'nearest'}); });
+      el.addEventListener('focusout', () => on(false));
+    };
+    box.replaceChildren(head, picture);
+    if (!row.fields) {
+      box.append(node('p', row.status === 'error' ? 'st-error' : 'st-note',
+        row.status === 'error' ? row.error || 'This image could not be read.' : 'Not read yet.'));
+      return;
+    }
+    const checks = node('ul', 'st-checks');
+    for (const c of row.checks) checks.append(node('li', c.ok ? 'ok' : 'bad', c.text));
+    const fields = node('div', 'st-fields');
+    for (const key of presets[table.preset].fields) {
+      const f = row.fields[key];
+      const wrap = node('div', 'st-field');
+      const id = 'stF_' + key;
+      const label = node('label', null, LABELS[key]); label.htmlFor = id;
+      const input = node('input'); input.id = id;
+      input.value = MONEY.has(key) ? (f.value ?? '') : f.kind === 'date' ? (f.value ?? f.printed ?? '') : (f.value ?? '');
+      input.placeholder = 'Not printed';
+      input.onchange = () => edit(row, {[key]: input.value.trim() || (f.printed == null ? null : '')});
+      wrap.append(label, input);
+      const parts = [];
+      if (f.edited) parts.push('Edited by you.');
+      else if (f.value != null) parts.push(f.found_again ? 'Found again in the image.' : 'Not found again. Check it against the image.');
+      if (f.note) parts.push(f.note);
+      if (f.printed && f.kind === 'date' && f.printed !== f.value) parts.push(`Printed “${f.printed}”.`);
+      const small = node('small', !f.found_again && f.value != null ? 'miss' : null, parts.join(' '));
+      wrap.append(small);
+      if (f.note && !f.edited) {
+        const flip = node('button', 'btn', row.date_order === 'mdy' ? 'Read as day first' : 'Read as month first');
+        flip.type = 'button';
+        flip.style.cssText = 'grid-column:2;justify-self:start;font-size:12px;padding:2px 8px';
+        flip.onclick = () => edit(row, {}, row.date_order === 'mdy' ? 'dmy' : 'mdy');
+        wrap.append(flip);
+      }
+      mark(key, f.location); hover(wrap, key);
+      fields.append(wrap);
+    }
+    const items = node('div', 'st-items');
+    const itemEdits = () => [...items.querySelectorAll('.st-item')].map(el => ({
+      description: el.children[0].value.trim() || null, amount: el.children[1].value.trim() || null, edited: true}));
+    row.items.forEach((item, i) => {
+      const line = node('div', 'st-item' + (item.found_again ? '' : ' miss'));
+      const d = node('input'); d.value = item.description ?? ''; d.setAttribute('aria-label', `Line ${i + 1} description`);
+      const a = node('input', 'num'); a.value = item.amount ?? ''; a.setAttribute('aria-label', `Line ${i + 1} amount`);
+      const x = node('button', null, '×'); x.type = 'button'; x.title = 'Remove line'; x.setAttribute('aria-label', `Remove line ${i + 1}`);
+      d.onchange = a.onchange = () => edit(row, {items: itemEdits()});
+      x.onclick = () => { line.remove(); edit(row, {items: itemEdits()}); };
+      if (!item.found_again && !item.edited) line.title = 'Not found again on one line of the image';
+      line.append(d, a, x);
+      mark('item' + i, item.location); hover(line, 'item' + i);
+      items.append(line);
+    });
+    const addLine = node('button', 'btn', 'Add line'); addLine.type = 'button';
+    addLine.style.cssText = 'justify-self:start;font-size:12px;padding:3px 10px';
+    addLine.onclick = () => edit(row, {items: [...itemEdits(), {description: 'New line', amount: '0.00', edited: true}]});
+    items.append(addLine);
+    box.append(node('h4', null, 'Checks'), checks, node('h4', null, 'Values'), fields,
+               node('h4', null, `Line items (${row.items.length})`), items);
+    if (row.status === 'review') {
+      const ok = node('button', 'btn' + (row.reviewed ? '' : ' primary'), row.reviewed ? 'Undo reviewed' : 'Mark as reviewed');
+      ok.type = 'button';
+      ok.onclick = () => edit(row, {reviewed: row.reviewed ? null : true});
+      const why = node('p', 'st-note', 'Correct a value and the checks run again, or mark the row as reviewed to keep it as it is.');
+      box.append(why, ok);
+    }
+  }
+
+  async function exportCsv(kind) {
+    try {
+      const data = await api(saved() ? {action: 'csv', table_id: table.id, kind}
+                                    : {action: 'csv', table: {preset: table.preset, rows: table.rows}, kind});
+      const blob = new Blob(['\ufeff' + data.csv], {type: 'text/csv;charset=utf-8'});
+      const a = node('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (table.title || 'table').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') + (kind === 'items' ? ' - line items' : '') + '.csv';
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (err) { showError(err.message); }
+  }
+
+  async function renderSaved() {
+    const box = $('stSaved');
+    if (isPrivate()) {
+      box.replaceChildren(node('p', 'st-note', 'Private Session: new tables are not saved, and saved tables stay hidden until you turn Private off.'));
+      return;
+    }
+    let list = [];
+    try { list = (await api({action: 'list'})).tables; } catch (err) { return showError(err.message); }
+    box.replaceChildren();
+    if (!list.length) return;
+    const wrap = node('div', 'st-saved');
+    wrap.append(node('h3', null, 'Your tables'));
+    for (const t of list) {
+      const line = node('div', 'st-saved-row');
+      const text = node('div');
+      text.append(node('strong', null, t.title));
+      const made = t.created ? new Date(t.created).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ' · ' : '';
+      text.append(node('small', null, made + `${t.count} image${t.count === 1 ? '' : 's'}` +
+        (t.review ? ` · ${t.review} to review` : '') + (t.pending ? ` · ${t.pending} not read yet` : '')));
+      const open = node('button', 'btn', 'Open'); open.type = 'button';
+      open.onclick = async () => {
+        try { table = await api({action: 'get', table_id: t.id}); images = new Map(); selected = null; filter = 'all'; render(); }
+        catch (err) { showError(err.message); }
+      };
+      const del = node('button', 'btn', 'Delete'); del.type = 'button';
+      del.setAttribute('aria-label', `Delete ${t.title}`);
+      del.onclick = async () => {
+        if (!confirm(`Delete “${t.title}” and its ${t.count} saved image${t.count === 1 ? '' : 's'}? This cannot be undone.`)) return;
+        try { await api({action: 'delete', table_id: t.id}); } catch (err) { showError(err.message); }
+        renderSaved();
+      };
+      line.append(text, open, del);
+      wrap.append(line);
+    }
+    box.append(wrap);
+  }
+
+  function wire() {
+    wired = true;
+    const drop = $('stDrop');
+    $('stPick').onclick = () => $('stFiles').click();
+    $('stPickFolder').onclick = () => $('stFolder').click();
+    $('stAdd').onclick = () => $('stFiles').click();
+    for (const id of ['stFiles', 'stFolder']) {
+      $(id).onchange = e => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); };
+    }
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = async e => {
+      e.preventDefault(); drop.classList.remove('over');
+      addFiles(await filesFromDrop(e.dataTransfer.items));
+    };
+    drop.onkeydown = e => { if (e.target === drop && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('stFiles').click(); } };
+    $('view-tables').addEventListener('dragover', e => { if (table) e.preventDefault(); });
+    $('view-tables').addEventListener('drop', async e => {
+      if (!table || drop.contains(e.target)) return;
+      e.preventDefault();
+      addFiles(await filesFromDrop(e.dataTransfer.items));
+    });
+    $('stSample').onclick = async () => {
+      if (busy) return;
+      if (!visionModels().length) { describeModel(); return showError('Set up a model that reads images first.'); }
+      try {
+        const files = (await api({action: 'sample'})).files;
+        table = null;
+        $('stPreset').value = 'receipt';
+        await startTable('receipt', 'Sample receipts');
+        addFiles(files.map(f => ({name: f.name, type: 'image/png', size: f.data.length, data: f.data})));
+      } catch (err) { showError(err.message); }
+    };
+    $('stStop').onclick = () => { stopAsked = true; $('stProgress').textContent = 'Stopping after this image…'; };
+    $('stContinue').onclick = () => readPending();
+    $('stCsv').onclick = () => exportCsv('rows');
+    $('stCsvItems').onclick = () => exportCsv('items');
+    $('stCsvItems').classList.add('power-only');
+    $('stClose').onclick = () => {
+      if (busy) return showError('Stop reading before you close this table.');
+      if (!saved() && table.rows.some(r => r.fields) && !confirm('This Private table is not saved. Close it anyway?')) return;
+      table = null; images = new Map(); selected = null;
+      render(); renderSaved();
+    };
+    $('stName').onchange = async () => {
+      const title = $('stName').value.trim();
+      if (!title) { $('stName').value = table.title; return; }
+      table.title = title;
+      if (saved()) try { await api({action: 'rename', table_id: table.id, title}); } catch (err) { showError(err.message); }
+    };
+    for (const tab of document.querySelectorAll('.st-tabs [data-filter]')) {
+      tab.onclick = () => { filter = tab.dataset.filter; render(); };
+    }
+  }
+
+  return {
+    async open() {
+      if (!wired) wire();
+      try { presets = presets || await api({action: 'presets'}); } catch (err) { return showError(err.message); }
+      render();
+      if (!table) renderSaved();
+    },
+    leave() { $('stDetail')?.querySelectorAll('.st-mark.on').forEach(m => m.classList.remove('on')); },
+    get busy() { return busy; },
+  };
+})();

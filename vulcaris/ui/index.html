@@ -1809,6 +1809,58 @@
     .setup-card p{font-size:13px;color:var(--text-secondary)}
     [data-workspace=basic] #setupConfig{display:none}
     [data-workspace=basic] .power-only{display:none!important}
+    [data-theme="dark"] .st-grid,[data-theme="dark"] .st-detail{--st-ok:#6fcf97;--st-warn:#f2c26b}
+    .st-drop{border:1.5px dashed var(--border-strong);border-radius:14px;padding:22px;display:grid;gap:8px;background:var(--bg-card);text-align:left}
+    .st-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+    .st-drop strong{font-size:16px}.st-drop>span{color:var(--text-secondary);font-size:13px}
+    .st-actions,.st-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+    .st-bar-end{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+    .st-kind{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-secondary)}
+    .st-note{color:var(--text-secondary);font-size:13px;margin:10px 0}.st-error{color:var(--danger);font-size:13px;margin:8px 0}
+    .st-error:empty{display:none}
+    .st-name{font:inherit;font-weight:650;font-size:17px;border:1px solid transparent;border-radius:8px;padding:5px 8px;background:transparent;color:var(--text);min-width:0;width:min(320px,100%)}
+    .st-name:hover,.st-name:focus{border-color:var(--border)}
+    .st-progress{color:var(--text-secondary);font-size:13px}
+    .st-tabs{display:flex;gap:4px;margin:12px 0 8px}
+    .st-tabs button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);border-radius:999px;padding:4px 12px;cursor:pointer}
+    .st-tabs button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-text)}
+    .st-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+    .st-split.with-detail{grid-template-columns:minmax(0,1.15fr) minmax(300px,1fr)}
+    @media (max-width:900px){.st-split.with-detail{grid-template-columns:minmax(0,1fr)}}
+    .st-grid-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)}
+    .st-grid{--st-ok:#2e7d4f;--st-warn:#9a6200;width:100%;border-collapse:collapse;font-size:13px}
+    .st-grid th{position:sticky;top:0;background:var(--bg-subtle);text-align:left;font-weight:600;color:var(--text-secondary);padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+    .st-grid td{padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+    .st-grid tbody tr{cursor:pointer}.st-grid tbody tr:hover{background:var(--bg-hover)}
+    .st-grid tbody tr[aria-selected=true]{background:var(--bg-active)}
+    .st-grid td.num{text-align:right;font-variant-numeric:tabular-nums}
+    .st-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;white-space:nowrap}
+    .st-chip.ok{color:var(--st-ok)}.st-chip.review{color:var(--st-warn)}.st-chip.error{color:var(--danger)}.st-chip.wait{color:var(--muted)}
+    .st-detail{--st-ok:#2e7d4f;--st-warn:#9a6200;border:1px solid var(--border);border-radius:12px;background:var(--bg-card);padding:12px;display:grid;gap:12px;position:sticky;top:8px}
+    .st-image{position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff;max-height:62vh;overflow-y:auto}
+    .st-image img{display:block;width:100%;height:auto}
+    .st-mark{position:absolute;left:0;right:0;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:4px;pointer-events:none;opacity:0;transition:opacity .12s}
+    .st-mark.on{opacity:1}
+    .st-fields{display:grid;gap:6px}
+    .st-field{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 8px;align-items:center;padding:4px;border-radius:8px}
+    .st-field:hover,.st-field:focus-within{background:var(--bg-hover)}
+    .st-field label{font-size:12px;color:var(--text-secondary)}
+    .st-field input{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:4px 6px;background:var(--bg-canvas);color:var(--text);min-width:0}
+    .st-field small{grid-column:2;font-size:11.5px;color:var(--muted)}
+    .st-field small.miss{color:var(--st-warn)}
+    .st-items{display:grid;gap:4px}
+    .st-item{display:grid;grid-template-columns:minmax(0,1fr) 90px 26px;gap:6px;align-items:center;padding:2px 4px;border-radius:6px}
+    .st-item:hover,.st-item:focus-within{background:var(--bg-hover)}
+    .st-item input{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:3px 6px;background:var(--bg-canvas);color:var(--text);min-width:0}
+    .st-item input.num{text-align:right}.st-item.miss input{border-color:var(--st-warn)}
+    .st-item button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+    .st-checks{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+    .st-checks li{display:flex;gap:6px}.st-checks li.ok::before{content:"✓";color:var(--st-ok);font-weight:700}
+    .st-checks li.bad::before{content:"!";color:var(--st-warn);font-weight:800;width:10px;text-align:center}
+    .st-detail h4{margin:0;font-size:13px;color:var(--text-secondary);font-weight:600}
+    .st-saved{display:grid;gap:8px;margin-top:14px}
+    .st-saved-row{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg-card)}
+    .st-saved-row div{flex:1;min-width:0}.st-saved-row small{display:block;color:var(--text-secondary)}
     .start-switch{display:flex;gap:20px;border-bottom:1px solid var(--border)}
     .start-switch button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 0 11px;font:inherit;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
     .start-switch button[aria-pressed=true],.start-switch button:hover{border-color:var(--accent);color:var(--accent-text)}
@@ -2201,6 +2253,14 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span>Chat</span>
           </span>
+        </button>
+
+        <button class="nav-link" id="nav-tables" onclick="switchView('tables')">
+          <span class="nav-link-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+            <span>Scan to table</span>
+          </span>
+          <span id="stBusyBadge" class="badge accent" hidden>Reading</span>
         </button>
 
         <button type="button" class="nav-link" id="nav-setup" onclick="openSetupWizard()">
@@ -2726,6 +2786,61 @@
         <!-- ==================================================================
              VIEW 2: MODELS MANAGER (1-Click Download, Switch, Pause, Delete)
              ================================================================== -->
+        <section id="view-tables" class="page-view hidden" aria-labelledby="stTitle">
+          <div class="page-inner">
+            <div class="page-header">
+              <div>
+                <h2 class="page-title" id="stTitle">Scan to table</h2>
+                <p class="page-desc">Turn receipts or invoices into a table on this PC. Each value shows where it was found in the image, code adds up the totals, and anything uncertain waits for your review.</p>
+              </div>
+            </div>
+            <div id="stStart">
+              <div class="st-drop" id="stDrop" tabindex="0" aria-describedby="stDropHint">
+                <strong>Drop images or a folder here</strong>
+                <span id="stDropHint">PNG, JPEG, WebP, GIF or BMP, up to 300 in a table. Your images stay on this PC.</span>
+                <div class="st-actions">
+                  <label class="st-kind">Documents
+                    <select id="stPreset"><option value="receipt">Receipts</option><option value="invoice">Invoices</option></select>
+                  </label>
+                  <button type="button" class="btn primary" id="stPick">Choose images</button>
+                  <button type="button" class="btn" id="stPickFolder">Choose a folder</button>
+                  <button type="button" class="btn" id="stSample">Try 12 sample receipts</button>
+                </div>
+                <input type="file" id="stFiles" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+                <input type="file" id="stFolder" webkitdirectory multiple hidden>
+              </div>
+              <p id="stModel" class="st-note" role="status"></p>
+              <p id="stError" class="st-error" role="alert"></p>
+              <div id="stSaved"></div>
+            </div>
+            <div id="stTable" hidden>
+              <div class="st-bar">
+                <input id="stName" class="st-name" aria-label="Table name" maxlength="120">
+                <span id="stProgress" class="st-progress" role="status"></span>
+                <button type="button" class="btn" id="stStop" hidden>Stop</button>
+                <button type="button" class="btn primary" id="stContinue" hidden>Continue reading</button>
+                <span class="st-bar-end">
+                  <button type="button" class="btn" id="stCsv">Export CSV</button>
+                  <button type="button" class="btn" id="stCsvItems">Line items CSV</button>
+                  <button type="button" class="btn" id="stAdd">Add images</button>
+                  <button type="button" class="btn" id="stClose">Close</button>
+                </span>
+              </div>
+              <p id="stPrivate" class="st-note" hidden>Private Session: this table is not saved. Export it before you close it.</p>
+              <p id="stTableError" class="st-error" role="alert"></p>
+              <div class="st-tabs" role="tablist" aria-label="Show rows">
+                <button type="button" role="tab" data-filter="all" aria-selected="true">All</button>
+                <button type="button" role="tab" data-filter="review" aria-selected="false">Needs review</button>
+                <button type="button" role="tab" data-filter="checked" aria-selected="false">Checked</button>
+              </div>
+              <div class="st-split">
+                <div class="st-grid-wrap"><table class="st-grid" id="stGrid"><thead></thead><tbody></tbody></table></div>
+                <aside id="stDetail" class="st-detail" hidden aria-label="Selected document"></aside>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section id="view-models" class="page-view hidden">
           <div class="page-inner">
             <div class="page-header">
@@ -3849,8 +3964,9 @@
         clearConnectionActivity();
       }
       if (narrowScreen.matches) fitSidebar();
+      if (currentView === 'tables' && view !== 'tables') scanTable.leave();
       currentView = view;
-      for (const v of ['chat', 'benchmark', 'optimize', 'models', 'finder', 'monitor', 'connect']) {
+      for (const v of ['chat', 'tables', 'benchmark', 'optimize', 'models', 'finder', 'monitor', 'connect']) {
         document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
         const nav = document.getElementById(`nav-${v}`);
         if (nav) {
@@ -3864,6 +3980,7 @@
       const titles = {
         chat: getActiveChatTitle(),
         models: 'Local AI Models',
+        tables: 'Scan to table',
         benchmark: 'Benchmark My PC',
         optimize: 'Optimize My PC',
         finder: 'Hardware & benchmarks',
@@ -3875,6 +3992,7 @@
       if (view === 'benchmark') nativeBench.open();
       if (view === 'optimize') tuning.open();
       if (view === 'models') renderModelsCatalog();
+      if (view === 'tables') scanTable.open();
       if (view === 'finder') { loadLookup(); loadFinder(); loadEvalHistory(); loadLibrary(); loadAcceleration(); }
       if (view === 'monitor') { pollLiveHardware(); pollStatus(); pollMonitor(); }
       if (view === 'monitor' || view === 'connect') byId('advancedNav').open = true;

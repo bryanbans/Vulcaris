@@ -37,6 +37,7 @@ from vulcaris.engine import BenchEngine, ResponsesUnavailable, build_integration
 from vulcaris.routing import route
 from vulcaris.documents import extract_document, page_preview, MAX_FILE_BYTES, ScanNeedsVision
 from vulcaris.redactor import redact_sensitive_text
+from vulcaris import scan_table
 from vulcaris.sample_packs import get_sample_packs_metadata, instantiate_sample_space
 from vulcaris.sandbox import run_isolated_script
 from vulcaris.spaces import (
@@ -550,6 +551,23 @@ def _create_handler(
 
             if path == "/api/setup/progress":
                 self._send_json(setup_progress)
+                return
+
+            if path == "/api/scan-table/image":
+                try:
+                    image = scan_table.image_path(query.get("table", [""])[0], query.get("name", [""])[0])
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 404)
+                    return
+                body = image.read_bytes()
+                kind = {".jpg": "jpeg", ".jpeg": "jpeg"}.get(image.suffix.lower(), image.suffix.lower()[1:])
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "image/" + kind)
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
 
             if path == "/api/hardware":
@@ -1316,6 +1334,9 @@ def _create_handler(
                 if path in ("/api/extract-document", "/api/document-page", "/api/spaces/sources/add") and int(self.headers.get("Content-Length", 0)) > MAX_FILE_BYTES * 4 // 3 + 4096:
                     self._send_json({"error": "Choose a file smaller than 20 MiB."}, 413)
                     return
+                if path == "/api/scan-table" and int(self.headers.get("Content-Length", 0)) > scan_table.MAX_IMAGE_BYTES * 4 // 3 + 65536:
+                    self._send_json({"error": "Each image can be up to 15 MB."}, 413)
+                    return
                 if path.startswith("/api/cases/") and int(self.headers.get("Content-Length", 0)) > MAX_BUNDLE * 2:
                     self._send_json({"error": "Case bundle too large."}, 413)
                     return
@@ -1474,6 +1495,13 @@ def _create_handler(
                             return config_trial.finish_revert(record, results, snapshot, missing)
                         _setup_thread("revert", revert)
                     self._send_json(_setup_state())
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                return
+
+            if path == "/api/scan-table":
+                try:
+                    self._send_json(scan_table_action(payload))
                 except ValueError as exc:
                     self._send_json({"error": str(exc)}, 400)
                 return
@@ -2531,6 +2559,53 @@ def _create_handler(
 
     BenchHandler.optimizer = optimizer
     return BenchHandler
+
+
+def scan_table_action(payload: dict[str, Any]) -> Any:
+    """One Scan to table request. Saving anything is refused in a Private Session."""
+    action = str(payload.get("action") or "")
+    tid = str(payload.get("table_id") or "")
+    if action in ("create", "put_image", "put_row", "rename") and AIRLOCK.ephemeral_mode:
+        raise ValueError("Private conversations save nothing. The table stays on this screen until you close it.")
+    if action == "presets":
+        return scan_table.presets()
+    if action == "sample":
+        return {"files": scan_table.sample()}
+    if action == "build":
+        return scan_table.build_row(str(payload.get("preset") or ""), payload.get("reply"), payload.get("bands"),
+                                    name=str(payload.get("name") or ""), height=float(payload.get("height") or 0),
+                                    date_order=str(payload.get("date_order") or "auto"))
+    if action == "recheck":
+        row = payload.get("row")
+        if not isinstance(row, dict) or not row.get("reply"):
+            raise ValueError("Read the image first.")
+        return scan_table.recheck(row, payload.get("edits"), payload.get("date_order"))
+    if action == "csv":
+        table = scan_table.get(tid) if tid else payload.get("table")
+        if not isinstance(table, dict):
+            raise ValueError("Unknown table.")
+        return {"csv": scan_table.to_csv(table, "items" if payload.get("kind") == "items" else "rows")}
+    if action == "create":
+        return scan_table.create(payload.get("title"), payload.get("preset"))
+    if action == "put_image":
+        return scan_table.put_image(tid, payload.get("name"), payload.get("data"))
+    if action == "put_row":
+        row = payload.get("row")
+        if not isinstance(row, dict) or not row.get("reply"):
+            raise ValueError("Send a row.")
+        # Saved statuses always come from the checks, never from the request.
+        return scan_table.summary(scan_table.put_row(tid, scan_table.recheck(row)))
+    if action == "list":
+        return {"tables": scan_table.list_tables()}
+    if action == "get":
+        return scan_table.get(tid)
+    if action == "rename":
+        return scan_table.rename(tid, payload.get("title"))
+    if action == "remove_image":
+        return scan_table.summary(scan_table.remove_image(tid, payload.get("name")))
+    if action == "delete":
+        return {"deleted": scan_table.delete(tid)}
+    raise ValueError("Unknown Scan to table action.")
 
 
 def create_server(

@@ -6,6 +6,16 @@
 
 For a single question, use **+** beside the message box. For files you expect to revisit, create a **Private Space**. A Space keeps sources locally across conversations. [Private Session](privacy.md) is a separate history setting.
 
+## Turn receipts into a table
+
+Choose **Scan to table** in the sidebar. Pick **Receipts** or **Invoices**, then drop images or a folder, or choose **Try 12 sample receipts**. It needs a model that reads images, such as Qwen 2.5 VL or Gemma 3 Vision. Without one, **Set up a model for images** opens the setup wizard on Images. A model that is running for chat is replaced while the table is read.
+
+Each image is read twice: once as a whole and once in overlapping strips. Every value must also appear in a strip, so a value the model made up is not found again. Select a row to see its image. Pointing at a value highlights the strip it was found in. Vulcaris adds up line items, subtotal and tax itself.
+
+A row goes under **Needs review** when the totals do not add up, a value was not found again, there is no total or the date cannot be read. The reason is shown, for example *Subtotal plus tax is $60.41, but the total says $60.12*. Correct the value and the checks run again, or choose **Mark as reviewed** to keep it as printed. A date such as 03/11/26 reads month first for dollar amounts and day first otherwise, with a button to switch.
+
+**Export CSV** writes one row per document with your edits noted. In Power, **Line items CSV** writes one row per purchased line. Tables are saved, so you can choose **Stop** and continue later from **Your tables**. Sample receipt 07 prints a wrong total on purpose.
+
 ## Check a citation
 
 Select the filename and page after an answer. Studio opens the cited passage so you can check the wording and figures. For a PDF, choose **View original PDF page** to see the layout.
