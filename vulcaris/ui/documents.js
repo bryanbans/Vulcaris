@@ -860,6 +860,12 @@ const routingHelp = {
   quality: 'Favor passing coding results, model capacity and cache precision, even if responses take longer.',
   manual: 'Keep the model selected at the top of Chat. Select a vision model before importing scans.'
 };
+// Manual mode warns about scans only when the chosen model cannot read images.
+function routingText(mode) {
+  const model = mode === 'manual' && typeof selectedEntry === 'function' ? selectedEntry()?.model : null;
+  const sees = model?.capabilities?.includes('vision') && (!model.mmproj_filename || model.local_mmproj_path);
+  return sees ? 'Keep the model selected at the top of Chat.' : routingHelp[mode];
+}
 function routingMode() { return byId('routingMode').value; }
 function initRouting() {
   const value = localStorage.getItem('vulcaris_routing');
@@ -871,11 +877,11 @@ function initRouting() {
 function setRoutingMode(mode) {
   const menu = byId('routingMode');
   menu.value = mode;
-  menu.title = routingHelp[mode];
+  menu.title = routingText(mode);
   localStorage.setItem('vulcaris_routing', mode);
   byId('routeInfo').hidden = false;
   byId('routeInfo').open = false;
-  byId('routeSummary').textContent = menu.selectedOptions[0].textContent + ' · ' + routingHelp[mode];
+  byId('routeSummary').textContent = menu.selectedOptions[0].textContent + ' · ' + routingText(mode);
   byId('routeReason').textContent = 'Applies to Studio Chat. Choose a model in the header to switch to Manual. Projects keeps its assigned model.';
 }
 function chatTokens(question) {

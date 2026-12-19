@@ -8,6 +8,8 @@
 - Saved chats, case results and Optimize My PC name a model you added from a GGUF file by its file name, not its full folder path.
 - `vulcaris diagnostics` and the diagnostics bundle replace your Vulcaris folder with `<vulcaris-home>` and your home folder with `~`, keep only the file name of any other path, and mask your account and computer names. Earlier bundles included full paths from settings, the engine command and recent logs.
 - **Suggest as decision** and **Prepare staff copy** appear under a Space answer only when that Space has files. Basic mode no longer shows the prompt token count under each reply. Power still does.
+- For everyday chat, setup now suggests a model that answers directly. On 12 and 16 GB graphics cards that is Gemma 3 12B Vision instead of DeepSeek-R1 Distill Qwen 14B, which writes long reasoning before every reply. DeepSeek-R1 is still suggested for coding and stays in the model list. Fit on your PC still decides first.
+- With a manually chosen model that reads images, the note above the message box no longer asks you to select a vision model before importing scans.
 - Escape closes the privacy, model and settings menus in the header and returns focus to their button.
 
 ## [0.45.0](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.0)

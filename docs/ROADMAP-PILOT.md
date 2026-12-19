@@ -149,7 +149,7 @@ Live check in Studio with Qwen 2.5 Coder 7B: *Every Friday at 3pm check our job 
 
 ## First-run pass after v0.45.0
 
-Unreleased. An empty-profile walkthrough of setup, first chat, assistants, Private Session, Workflows, Power and a restart found empty-profile labels that named a model that was not installed, an imported model's full path in saved chats, and full paths and the account name in the diagnostics bundle. All are fixed and covered by a unit test or a live check. The [roadmap](ROADMAP.md#windows-pilot-checks) lists the open recommendation question.
+Unreleased. An empty-profile walkthrough of setup, first chat, assistants, Private Session, Workflows, Power and a restart found empty-profile labels that named a model that was not installed, an imported model's full path in saved chats, and full paths and the account name in the diagnostics bundle. All are fixed and covered by a unit test or a live check. Everyday chat on 12 and 16 GiB now suggests Gemma 3 12B Vision instead of the DeepSeek-R1 reasoning model. Fit still decides first. It was downloaded, resumed after a pause and chatted with live. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements.
 
 ## Evidence and handoff
 

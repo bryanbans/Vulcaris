@@ -4322,8 +4322,8 @@
         row.onclick = async () => {
           if (activeAbort || preparingSources || launchInProgress) return;
           demoModelId = null;
-          setRoutingMode("manual");
           selectedModelId = im.id;
+          setRoutingMode("manual");
           closeAllMenus();
           renderModelSelectors();
           renderTuningBar();

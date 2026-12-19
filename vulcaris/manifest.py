@@ -89,8 +89,10 @@ def recommend_for_hardware(
         can_start = rank >= PLACEMENT_RANK["cpu_ram"] and total_disk <= hw.disk_free_gb
         supported = installed or support_tier != "experimental"
         can_start = can_start and supported
+        # Everyday chat prefers a model that answers directly: a reasoning model writes long working first.
+        direct = not (wl == "chat" and "reasoning" in spec.capabilities)
         score = (
-            can_start, rank, supported,
+            can_start, rank, supported, direct,
             rank == PLACEMENT_RANK["hybrid_gpu_ram"] and spec.is_moe and plan.vram_allocated_gb >= 4,
             installed, spec.size_gb if rank == PLACEMENT_RANK["gpu_only"] else -spec.size_gb,
         )
