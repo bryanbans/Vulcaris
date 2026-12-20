@@ -2,7 +2,7 @@
 
 # Help people choose and keep a local AI they trust
 
-**Status at v0.45.1 — A1, A2, B1, B2 and C steps 1–2 released in v0.43.0. D step 1 and E step 1 released in v0.44.0. Create my AI assistant released in v0.45.0. First-run fixes released in v0.45.1. Everything else planned.** The starting points below are available today. Each proposed change needs its own implementation, validation and release record. The [roadmap](ROADMAP.md#delivery-order) retains its long-term milestone numbers. The letters here describe the order of work for the pilot only.
+**Status at v0.46.0 — A1, A2, B1, B2 and C steps 1–2 released in v0.43.0. D step 1 and E step 1 released in v0.44.0. Create my AI assistant released in v0.45.0. First-run fixes released in v0.45.1. Scan to table, Model arena and the result card released in v0.46.0. Everything else planned.** The starting points below are available today. Each proposed change needs its own implementation, validation and release record. The [roadmap](ROADMAP.md#delivery-order) retains its long-term milestone numbers. The letters here describe the order of work for the pilot only.
 
 A new user should leave with a useful answer and understand why the setup suits the job. A returning user should be able to show whether a change helped on the same task. **Correctness comes first.** A faster answer that misses a required check is a reason to investigate.
 
@@ -135,7 +135,7 @@ Reuse [community_bench.py](../vulcaris/community_bench.py), [feedback.py](../vul
 - [ ] Include approved hardware and software versions, model and settings, case revision, check counts, timing, measured memory, failures and physical versus simulated status. Clearly label CPU-only runs on a GPU machine.
 - [ ] Use an allowlist. Test with recognizable fake usernames, filenames, paths, machine identifiers, prompts, answers, private model names and secrets. Confirm none appear in the ordinary report, clipboard text or image metadata.
 - [ ] Verify cancel produces no export and Offline Lock permits local preview without remote traffic. Imported results stay unverified and cannot influence local recommendations. Keep runnable custom bundles behind their separate explicit disclosure.
-- [x] **Result card, unreleased.** Benchmark My PC draws a 1200×630 PNG from the allowlisted Quick baseline report plus the GPU and CPU model names, which can be turned off. It shows measured values only, keeps a missed check visible and names the run, app and engine versions and month. It is made locally and leaves the PC only by Save or Copy. Checked live on the RTX 5070 Ti with Qwen 2.5 Coder 7B: the PNG holds only IHDR, IDAT and IEND chunks, and hiding names removed both from the image and its text.
+- [x] **Result card, released in v0.46.0.** Benchmark My PC draws a 1200×630 PNG from the allowlisted Quick baseline report plus the GPU and CPU model names, which can be turned off. It shows measured values only, keeps a missed check visible and names the run, app and engine versions and month. It is made locally and leaves the PC only by Save or Copy. Checked live on the RTX 5070 Ti with Qwen 2.5 Coder 7B: the PNG holds only IHDR, IDAT and IEND chunks, and hiding names removed both from the image and its text.
 - [ ] Request physical 8 and 12 GiB cards, laptops, integrated graphics, AMD and Intel results. Keep simulation, repeat runs, maintainer results and preview-platform interest separate. A public leaderboard can wait.
 
 ## Create my AI assistant (Basic mode)
@@ -156,13 +156,13 @@ Released in v0.45.1. An empty-profile walkthrough of setup, first chat, assistan
 
 **User question — Can I trust a local model to turn my receipts into numbers?**
 
-Unreleased. The table shows its evidence instead of asking for trust. Each value must be found again in an independent strip reading and points to that place in the image. Code adds up the totals. A row with a mismatch, an unconfirmed value or an unreadable date waits for review with the reason in plain words. The owner's corrections re-run the checks and are noted in the CSV. Tables and image copies are saved under Vulcaris home, never in a Private Session. Saved rows are rebuilt on the server from the model's replies and the owner's edits, so a request cannot mark a row checked. On the 12 bundled receipts, Qwen 2.5 VL 7B read every value correctly and only the receipt with a wrong printed total went to review. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements. Next: photos of real receipts, PDF invoices and a second vision model, scored against an answer key.
+Released in v0.46.0. The table shows its evidence instead of asking for trust. Each value must be found again in an independent strip reading and points to that place in the image. Code adds up the totals. A row with a mismatch, an unconfirmed value or an unreadable date waits for review with the reason in plain words. The owner's corrections re-run the checks and are noted in the CSV. Tables and image copies are saved under Vulcaris home, never in a Private Session. Saved rows are rebuilt on the server from the model's replies and the owner's edits, so a request cannot mark a row checked. On the 12 bundled receipts, Qwen 2.5 VL 7B read every value correctly and only the receipt with a wrong printed total went to review. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements. Next: photos of real receipts, PDF invoices and a second vision model, scored against an answer key.
 
 ## Model arena
 
 **User question — Which of my models do I actually like better?**
 
-Unreleased. Two installed models answer one prompt in turn, in random order, with their names hidden until the owner votes. Votes stay in Vulcaris home and build a personal leaderboard per kind of prompt. Times are measured and shown apart from preferences. Only with the owner's consent does a clear favourite guide Automatic, and only for everyday and reasoning prompts, after fit. The [roadmap](ROADMAP.md#windows-pilot-checks) has the checks. Next: ask pilot users whether their votes match the model Automatic would have picked.
+Released in v0.46.0. Two installed models answer one prompt in turn, in random order, with their names hidden until the owner votes. Votes stay in Vulcaris home and build a personal leaderboard per kind of prompt. Times are measured and shown apart from preferences. Only with the owner's consent does a clear favourite guide Automatic, and only for everyday and reasoning prompts, after fit. The [roadmap](ROADMAP.md#windows-pilot-checks) has the checks. Next: ask pilot users whether their votes match the model Automatic would have picked.
 
 ## Evidence and handoff
 

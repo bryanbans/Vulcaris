@@ -10,13 +10,13 @@ Start in **Basic** on Windows x64. You need a connection for the initial engine 
 
 ## Verify the Windows download
 
-The Windows x64 installer and ZIP for [v0.45.1](https://github.com/bryanbans/Vulcaris/releases/tag/v0.45.1) are unsigned. Windows may display an unknown-publisher warning. Follow your device’s security policy. A matching hash verifies the file against the published copy. It does not certify the publisher.
+The Windows x64 installer and ZIP for [v0.46.0](https://github.com/bryanbans/Vulcaris/releases/tag/v0.46.0) are unsigned. Windows may display an unknown-publisher warning. Follow your device’s security policy. A matching hash verifies the file against the published copy. It does not certify the publisher.
 
-Download [windows-SHA256SUMS.txt](https://github.com/bryanbans/Vulcaris/releases/download/v0.45.1/windows-SHA256SUMS.txt) from the same release. In PowerShell, open the download folder and run the command for your file
+Download [windows-SHA256SUMS.txt](https://github.com/bryanbans/Vulcaris/releases/download/v0.46.0/windows-SHA256SUMS.txt) from the same release. In PowerShell, open the download folder and run the command for your file
 
 ```powershell
-Get-FileHash .\Vulcaris-0.45.1-windows-x64-setup.exe -Algorithm SHA256
-Get-FileHash .\Vulcaris-0.45.1-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Vulcaris-0.46.0-windows-x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Vulcaris-0.46.0-windows-x64.zip -Algorithm SHA256
 ```
 
 Compare the entire hash with the line for that filename before opening it. If they differ, stop and download the matching files again.
