@@ -2,7 +2,7 @@
 
 [Windows releases](https://github.com/bryanbans/Vulcaris/releases) · [Setup and verification](docs/guide/start.md) · [Test evidence](docs/ROADMAP-EVIDENCE.md)
 
-## Unreleased
+## [0.46.0](https://github.com/bryanbans/Vulcaris/releases/tag/v0.46.0)
 
 - **Scan to table** in the sidebar turns a folder of receipts or invoices into a table, on this PC. Drop images or a folder, or choose **Try 12 sample receipts**. The image model reads each document once as a whole and again in overlapping strips. A value counts as found only when a strip reading contains it too, and pointing at a value highlights where it is in the image. Code, not the model, adds up line items, subtotal and tax. A total that does not match, a value not found again or a date that cannot be read puts the row under **Needs review** with the reason in plain words. Correct a value and the checks run again, or mark the row as reviewed.
 - Tables are saved with copies of their images under `tables` in your Vulcaris folder, so you can stop and continue reading later. **Export CSV** writes one row per document, noting what you edited. Power also offers a line-items CSV. Cells that a spreadsheet would run as a formula are written as plain text. In a Private Session nothing is saved and the table stays on screen until you close it.

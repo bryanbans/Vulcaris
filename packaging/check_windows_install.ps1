@@ -16,8 +16,8 @@ if ($LASTEXITCODE -or $version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid bui
 $new = (Resolve-Path "dist/github/Vulcaris-$version-windows-x64-setup.exe").Path
 $old = Join-Path $root 'baseline.exe'
 New-Item -ItemType Directory -Path $root | Out-Null
-Invoke-WebRequest 'https://github.com/bryanbans/Vulcaris/releases/download/v0.45.0/Vulcaris-0.45.0-windows-x64-setup.exe' -OutFile $old
-if ((Get-FileHash $old).Hash -ne '5be0206eea0a763fc1ee965187aa207456f1e6982395c52f86f4400978f4ad48') {
+Invoke-WebRequest 'https://github.com/bryanbans/Vulcaris/releases/download/v0.45.1/Vulcaris-0.45.1-windows-x64-setup.exe' -OutFile $old
+if ((Get-FileHash $old).Hash -ne 'febfed634e8c6f5d59a210f84597a77c13215d8a8099efc6b78fdccf1251414d') {
     throw 'Unexpected baseline installer'
 }
 function Invoke-CheckedSetup($path, $expected) {
@@ -44,7 +44,7 @@ function Remove-CheckInstallation {
 }
 Invoke-CheckedSetup $new $version
 Remove-CheckInstallation
-Invoke-CheckedSetup $old '0.45.0'
+Invoke-CheckedSetup $old '0.45.1'
 $chats = Join-Path $env:VULCARIS_HOME 'chats'
 New-Item -Type Directory -Force -Path $chats | Out-Null
 '{"id":"pilot","title":"Fixture","messages":[]}' | Set-Content "$chats\pilot.json" -Encoding ascii
@@ -52,7 +52,7 @@ New-Item -Type Directory -Force -Path $chats | Out-Null
 $retained = Get-FileHash "$chats\pilot.json","$env:VULCARIS_HOME\config.json"
 Invoke-CheckedSetup $new $version
 $previous = (New-Object -ComObject WScript.Shell).CreateShortcut("$menu\Vulcaris (previous version).lnk").TargetPath
-if ($previous -ne "$install\versions\0.45.0\Vulcaris.exe" -or !(Test-Path $previous)) { throw 'Previous version missing' }
+if ($previous -ne "$install\versions\0.45.1\Vulcaris.exe" -or !(Test-Path $previous)) { throw 'Previous version missing' }
 Remove-CheckInstallation
 foreach ($item in $retained) {
     if ((Get-FileHash $item.Path).Hash -ne $item.Hash) { throw 'Profile changed' }

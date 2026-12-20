@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vulcaris"
-version = "0.45.1"
+version = "0.46.0"
 description = "Benchmark and tune local AI models for your PC. Chat, code and work with files offline."
 readme = "README.md"
 license = "MIT"
