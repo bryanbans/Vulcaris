@@ -19,6 +19,7 @@
 - While a table is being read or two models are being compared, sending a message says so and keeps your draft. You can open other chats meanwhile.
 - Replies show headings, lists and italics instead of raw `#` and `*`.
 - Vulcaris reopens with the default model you saved, not the last one you tried, and `vulcaris run` starts it too. New assistants use it too when it suits the task.
+- The check that runs before an in-app update no longer fails when Windows is slow to release its temporary files.
 - **Try sample chat** is gone from Models. Without a running model, the local API says so in plain words.
 - Download sizes agree between Models and setup, and setup offers **Resume download** after a restart.
 - A download blocked by Offline Lock explains itself on the page you are on. The Offline Lock switch shows at full size and unavailable buttons look unavailable. **Stop** in Model arena also works while a model loads.

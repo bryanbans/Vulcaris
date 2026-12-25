@@ -72,7 +72,8 @@ def probe_update() -> int:
     watchdog = threading.Timer(45, os._exit, args=(1,))
     watchdog.daemon = True
     watchdog.start()
-    with tempfile.TemporaryDirectory() as profile:
+    # WebView2 can hold a file for a moment after closing. That must not fail a check that passed.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         os.environ["VULCARIS_HOME"] = profile
         server, engine = create_server(host="127.0.0.1", port=0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
