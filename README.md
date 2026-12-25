@@ -5,12 +5,14 @@
   </picture>
 </h1>
 
-## Powerful AI doesn’t have to live in the cloud.
+## Private AI on your own PC that shows its evidence.
 
-Vulcaris is a free, open-source Windows app that lets you run AI right on your computer. Once you’ve set it up, you can even turn off your internet connection and keep chatting.
+Vulcaris is a free, open-source Windows app. Ask about a letter and open the exact page behind the answer. Turn a pile of receipts into a table where every value points to its place in the photo, the sums are re-added by code and anything doubtful waits for you.
+
+Your files stay on your computer. There’s no account, and once it’s set up it works with the internet turned off.
 
 <p align="center">
-  <a href="#put-local-ai-to-work">Watch demos</a> · <a href="#quick-start">Get started</a> · <a href="#hardware">Will it run?</a>
+  <a href="#put-local-ai-to-work">Watch demos</a> · <a href="docs/guide/files.md#turn-receipts-into-a-table">Scan to table</a> · <a href="#quick-start">Get started</a> · <a href="#hardware">Will it run?</a>
 </p>
 
 <a id="smart-secure-safe"></a><a id="choose-what-stays-private"></a><a id="keep-control-of-your-data-and-your-setup"></a><a id="document-analysis"></a><a id="chat-with-your-documents-completely-offline"></a><a id="evidence-based-answers"></a><a id="living-knowledge-base"></a><a id="private-memory"></a><a id="automated-ai-workflows"></a><a id="follow-an-answer-back-to-the-source"></a><a id="put-local-ai-to-work"></a><a id="put-private-local-ai-to-work"></a>
@@ -71,6 +73,7 @@ We tried it with two notes from a food drive. **Both assignments and both deadli
 1. **Install Vulcaris** or extract the portable ZIP. Open Studio in **Basic** mode.
 2. **Pick a task** in the [setup wizard](docs/guide/start.md#setup-wizard). Review the download sizes, then install the engine and model. Already have a compatible [GGUF model file](docs/GUIDE.md#open-your-own-gguf)? Open it in place.
 3. **Start the model** and turn on **Offline Lock**. Attach the [sample letter](examples/private-documents/README.md) in Chat and ask “Why was the claim denied, and when must the appeal arrive?” Open the citations to check both answers.
+4. **Turn receipts into a table.** Choose **Scan to table** in the sidebar, then **Try 12 sample receipts**. One prints a wrong total on purpose. See if Vulcaris catches it.
 
 [Installation guide](docs/guide/start.md) · [Troubleshooting](docs/guide/help.md)
 

@@ -158,6 +158,8 @@ Released in v0.45.1. An empty-profile walkthrough of setup, first chat, assistan
 
 Released in v0.46.0. The table shows its evidence instead of asking for trust. Each value must be found again in an independent strip reading and points to that place in the image. Code adds up the totals. A row with a mismatch, an unconfirmed value or an unreadable date waits for review with the reason in plain words. The owner's corrections re-run the checks and are noted in the CSV. Tables and image copies are saved under Vulcaris home, never in a Private Session. Saved rows are rebuilt on the server from the model's replies and the owner's edits, so a request cannot mark a row checked. On the 12 bundled receipts, Qwen 2.5 VL 7B read every value correctly and only the receipt with a wrong printed total went to review. The [roadmap](ROADMAP.md#windows-pilot-checks) has the measurements. Next: photos of real receipts, PDF invoices and a second vision model, scored against an answer key.
 
+Unreleased changes make **Checked** stricter: exact invoice numbers, currency and date order taken from the whole document, a vendor and something to add up. They also send fewer correct scans to review. See the [roadmap](ROADMAP.md#windows-pilot-checks). Next: real phone photos from pilot users.
+
 ## Model arena
 
 **User question — Which of my models do I actually like better?**

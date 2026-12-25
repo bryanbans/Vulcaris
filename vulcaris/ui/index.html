@@ -889,6 +889,13 @@
       white-space: pre-wrap;
     }
     .msg-asst-body p:last-child { margin-bottom: 0; }
+    .msg-asst-body :is(ul,ol) {margin:0 0 10px;padding-left:22px}
+    .msg-asst-body li {margin:3px 0}
+    .msg-asst-body li > :is(ul,ol) {margin:3px 0}
+    .msg-asst-body :is(h3,h4) {margin:16px 0 6px;font-size:15.5px;line-height:1.4;font-weight:680}
+    .msg-asst-body h4 {font-size:14px}
+    .msg-asst-body :is(h3,h4):first-child {margin-top:0}
+    .msg-asst-body hr {border:0;border-top:1px solid var(--border);margin:14px 0}
     .msg-asst-body code.inline {
       background: var(--bg-inline-code);
       border: 1px solid var(--border);
@@ -1030,6 +1037,7 @@
     .engine-recovery-actions {display:flex; flex-wrap:wrap; gap:8px}
     .engine-recovery summary {cursor:pointer; color:var(--accent-text)}
     .engine-recovery pre {max-height:160px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0}
+    .page-inner > .notice-banner {margin-bottom:14px}
     .notice-banner.info {
       border-color: var(--accent-border);
     }
@@ -1248,6 +1256,7 @@
       transition: background 0.15s, border-color 0.15s;
     }
     .btn:hover { background: var(--bg-hover); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -1426,6 +1435,7 @@
       display: inline-block;
       width: 36px;
       height: 20px;
+      flex-shrink: 0;
     }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
@@ -1821,6 +1831,10 @@
     .st-name{font:inherit;font-weight:650;font-size:17px;border:1px solid transparent;border-radius:8px;padding:5px 8px;background:transparent;color:var(--text);min-width:0;width:min(320px,100%)}
     .st-name:hover,.st-name:focus{border-color:var(--border)}
     .st-progress{color:var(--text-secondary);font-size:13px}
+    .with-detail .st-opt{display:none}
+    .st-field .st-date{grid-column:2}
+    .st-date{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+    .st-date .btn{font-size:12px;padding:3px 9px}
     .st-tabs{display:flex;gap:4px;margin:12px 0 8px}
     .st-tabs button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-secondary);border-radius:999px;padding:4px 12px;cursor:pointer}
     .st-tabs button[aria-selected=true]{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-text)}
@@ -1889,8 +1903,8 @@
     .start-switch button[aria-pressed=true],.start-switch button:hover{border-color:var(--accent);color:var(--accent-text)}
     #welcomeHero:not([data-start=samples]) .guided-spaces-wrap,
     [data-start=samples] .starter-grid,
-    [data-start=tasks] .starter-card:is(:nth-child(2),:nth-child(3),:nth-child(n+7)),
-    [data-start=tools] .starter-card:is(:first-child,:nth-child(n+4):nth-child(-n+6)){display:none}
+    [data-start=tasks] .starter-card:is(:nth-child(3),:nth-child(4),:nth-child(n+8)),
+    [data-start=tools] .starter-card:is(:nth-child(-n+2),:nth-child(n+5):nth-child(-n+7)){display:none}
     #welcomeHero .starter-grid{margin:0;gap:10px}
     .starter-card{position:relative;padding:16px 30px 16px 16px;gap:5px}
     .starter-card:after{content:"→";position:absolute;right:14px;top:14px;color:var(--accent-text);font-size:16px}
@@ -2251,7 +2265,7 @@
     <div class="sidebar-dock">
       <div id="downloadQueueWrap" class="dl-queue hidden"></div>
 
-      <div class="active-model-card" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="switchView('models')" title="Click to manage or switch local AI models">
+      <div class="active-model-card" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" onclick="allModels.some(r => r.model.local_path) ? switchView('models') : setupGuide.open()" title="Manage or switch local models">
         <div class="model-avatar">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
           <span id="sidebarLiveDot" class="live-dot"></span>
@@ -2639,7 +2653,7 @@
           <div id="welcomeHero" class="welcome-hero" data-start="tasks">
             <img src="/logo.svg" alt="Vulcaris" class="welcome-logo" />
             <h1 class="welcome-title">What would you like to do?</h1>
-            <p class="welcome-sub">Start with a local model, compare settings on your PC, or ask about your files.</p>
+            <p class="welcome-sub">Chat with a local model, ask about your files, or turn receipts into a checked table. It all runs on this PC.</p>
 
             <form id="assistantStart" class="assistant-start" onsubmit="event.preventDefault(); assistantBuilder.open(byId('assistantStartInput').value)">
               <label for="assistantStartInput"><strong>Create my AI assistant</strong><span>Describe what you want help with, in your own words. Vulcaris sets it up on this PC for you to review.</span></label>
@@ -2685,6 +2699,10 @@
               <button type="button" class="starter-card" onclick="openTaskGuide('files')">
                 <span class="starter-card-title">Ask about files</span>
                 <span class="starter-card-desc">Attach documents or scans and check the sources behind an answer.</span>
+              </button>
+              <button type="button" class="starter-card" onclick="switchView('tables')">
+                <span class="starter-card-title">Scan receipts to a table</span>
+                <span class="starter-card-desc">Turn receipts or invoices into a checked table. Try it with 12 samples.</span>
               </button>
               <button type="button" class="starter-card" onclick="openTaskGuide('coding')">
                 <span class="starter-card-title">Connect a coding tool</span>
@@ -3041,7 +3059,7 @@
                 <button class="btn" onclick="nativeBench.reset()">Clear preset</button>
               </div>
               <p id="benchHint">Close heavy apps first. Starting unloads the active model. Tests run locally at 2,048 context with f16 cache.</p>
-              <button class="btn" id="benchPair" onclick="nativeBench.refresh('paired')" disabled>Compare stock and Vulcaris · 5 pairs</button>
+              <button class="btn" id="benchPair" onclick="nativeBench.refresh('paired')" disabled>Compare Vulcaris with llama.cpp auto-fit · 5 pairs</button>
               <progress id="benchProgress" max="11" aria-label="Completed checks and replies" hidden></progress>
               <div id="benchNote" role="status"></div>
             </div>
@@ -3053,7 +3071,7 @@
               <details id="benchTasks"><summary>Review all ten checks</summary>
                 <p>Each check requires a short exact answer. Extra text means the reply ended with the expected answer but failed the format check. A token limit means the reply was cut off.</p>
                 <table class="phaseTable" aria-label="Exact answers and completion times">
-                  <thead><tr><th>Check</th><th>Stock auto-fit</th><th>Vulcaris</th></tr></thead>
+                  <thead><tr><th>Check</th><th>llama.cpp auto-fit</th><th>Vulcaris</th></tr></thead>
                   <tbody id="benchAnswers"></tbody>
                 </table>
               </details>
@@ -3910,6 +3928,7 @@
     let requestedDownload = null;
     let setupDownloadJob = null;
     let demoModelId = null;
+    let savedDefaultId = null;  // The model saved at the end of setup.
     let selectedModelId = null;
     let latestStatus = null;
     let hwInfo = null;
@@ -4066,6 +4085,7 @@
         }
       }
       document.getElementById('composerRegion').classList.toggle('hidden', view !== 'chat');
+      placeBanner();
 
       const titles = {
         chat: getActiveChatTitle(),
@@ -4136,6 +4156,7 @@
 
       await loadModels();
       const installed = allModels.map(row => row.model).filter(model => model.local_path);
+      savedDefaultId = cfg.setup_complete ? cfg.default_model : null;
       selectedModelId = (runningModel(status) && entryForStatus(status)?.model.id) || (cfg.setup_complete && installed.find(model => model.id === cfg.default_model)?.id)
         || installed.find(model => model.id === recommendedId)?.id || installed[0]?.id || recommendedId;
 
@@ -4530,7 +4551,7 @@
         row.type = 'button';
         row.className = 'model-dd-item' + (im.id === selectedModelId ? ' selected' : '');
         row.onclick = async () => {
-          if (activeAbort || preparingSources || launchInProgress) return;
+          if (explainBusy()) return closeAllMenus();
           demoModelId = null;
           selectedModelId = im.id;
           setRoutingMode("manual");
@@ -4846,8 +4867,7 @@
           `;
         } else {
           actionBtns = `
-            <button class="btn primary" data-action="download">Download (${m.size_gb} GB)</button>
-            <button class="btn" data-action="demo">Try sample chat</button>
+            <button class="btn primary" data-action="download">Download (${m.download_gb} GB)</button>
           `;
         }
 
@@ -4884,7 +4904,6 @@
         const actions = {
           optimize: () => tuning.forModel(m, task),
           start: () => selectAndLaunchModel(m.id),
-          demo: () => selectAndLaunchModel(m.id, true),
           delete: () => deleteModelById(m.id),
           resume: () => resumeDownload(m.id),
           download: () => pullModelById(m.id),
@@ -4908,7 +4927,7 @@
     }
 
     async function selectAndLaunchModel(mid, demo = false, automatic) {
-      if (activeAbort || preparingSources || launchInProgress) return;
+      if (explainBusy()) return;
       if (automatic !== true || demo) setRoutingMode("manual");
       demoModelId = demo ? mid : null;
       selectedModelId = mid;
@@ -5443,8 +5462,38 @@
       } catch (_) { /* The check is optional. */ }
     }
 
+    // What is keeping the model busy, in words, or null when it is free.
+    function busyReason() {
+      if (scanTable.busy) return {text: 'Scan to table is still reading your documents.', label: 'Open Scan to table', view: 'tables'};
+      if (modelArena.busy) return {text: 'Model arena is still comparing two models.', label: 'Open Model arena', view: 'arena'};
+      if (launchInProgress) return {text: 'The model is still starting.'};
+      if (pendingSources) return {text: 'Your files are still being prepared.'};
+      if (activeAbort) return {text: 'A reply is still being written.'};
+      if (preparingSources) return {text: 'Your question is still being prepared.'};
+      return null;
+    }
+
+    // Says why nothing happened instead of ignoring the click. The notice goes away when the work ends.
+    function explainBusy(extra = 'Try again when it finishes.') {
+      const reason = busyReason();
+      if (!reason) return false;
+      showActionBanner(reason.text + ' ' + extra, reason.label || 'OK',
+        () => { byId('statusBanner').classList.add('hidden'); if (reason.view) switchView(reason.view); }, true);
+      byId('statusBanner').dataset.busy = '1';
+      return true;
+    }
+
+    // Notices appear on the page you are on.
+    function placeBanner() {
+      const banner = byId('statusBanner');
+      const page = currentView !== 'chat' && byId('view-' + currentView).querySelector('.page-inner:not([hidden])');
+      if (page) page.prepend(banner); else byId('contextFilePicker').before(banner);
+    }
+
     function showActionBanner(message, btnLabel, onClickFn, isInfo = false) {
       const banner = document.getElementById('statusBanner');
+      delete banner.dataset.busy;
+      placeBanner();
       banner.className = 'notice-banner' + (isInfo ? ' info' : '');
       document.getElementById('statusBannerText').textContent = message;
       const btn = document.getElementById('statusBannerAction');
@@ -5454,6 +5503,7 @@
     }
 
     function updateStatusUI(st) {
+      if (byId('statusBanner').dataset.busy && !busyReason()) byId('statusBanner').classList.add('hidden');
       const modelChanged = latestStatus?.active_model?.id !== st.active_model?.id ||
         latestStatus?.lifecycle !== st.lifecycle ||
         latestStatus?.active_plan?.recommended_context !== st.active_plan?.recommended_context;
@@ -5672,7 +5722,6 @@
         requestedDownload = null;
         setupDownloadJob = null;
         renderLocalSetup();
-        switchView('chat');
         showActionBanner('Could not download the model. ' + error.message, 'Retry download', () => pullModelById(modelId));
       }
     }
@@ -7017,9 +7066,13 @@
       }
     }
 
+    // Reading a table or an arena round uses the model but not the chat, so other chats stay open to read.
+    const chatFree = () => !activeAbort && (!preparingSources || scanTable.busy || modelArena.busy);
+
     async function switchChatSession(id) {
       switchView('chat');
-      if (activeAbort || preparingSources || !id || id === chatId) return;
+      if (!id || id === chatId) return;
+      if (!chatFree()) return void explainBusy();
       const data = await fetch(`/api/chats/${encodeURIComponent(id)}`).then(r => r.json());
       if (data.error) return;
       attachedContextFiles = []; renderContextChips(); sourceNotice(); byId("routeInfo").hidden = true;
@@ -7076,7 +7129,7 @@
     }
 
     function newChatSession() {
-      if (activeAbort || preparingSources || launchInProgress) return;
+      if (!chatFree() || launchInProgress) return void explainBusy();
       attachedContextFiles = []; renderContextChips(); sourceNotice(); byId("routeInfo").hidden = true;
       byId('exportActions').classList.add('hidden'); byId('promptInput').value = '';
       memoryPanel.reset();
@@ -7127,12 +7180,16 @@
 
     /* ---------- Rich Markdown + Code + Screenshot-1 Artifact Card Renderer ---------- */
     function renderInlineTextInto(parent, text, sources) {
-      const tokens = text.split(/(`[^`\n]+`|\*\*[^*]+\*\*)/g);
+      const tokens = text.split(/(`[^`\n]+`|\*\*[^*]+\*\*|(?<![\w*\\])\*(?=[^\s*])[^*\n]*[^\s*]\*(?![\w*]))/g);
       for (const tok of tokens) {
         if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
           const b = document.createElement('strong');
           appendCitations(b, tok.slice(2, -2), sources);
           parent.appendChild(b);
+        } else if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2 && tok[1] !== '*') {
+          const em = document.createElement('em');
+          appendCitations(em, tok.slice(1, -1), sources);
+          parent.appendChild(em);
         } else if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
           const c = document.createElement('code');
           c.className = 'inline';
@@ -7169,11 +7226,55 @@
       const sources = container.sourceFiles || [];
       let start = 0;
       function prose(end) {
-        const block = lines.slice(start,end).join('\n').trim();
-        if (!block) return;
-        const p = document.createElement('p');
-        renderInlineTextInto(p,block,sources);
-        container.appendChild(p);
+        let words = [], lists = [], item = null;
+        const paragraph = () => {
+          const block = words.join('\n').trim();
+          words = [];
+          if (!block) return;
+          const p = document.createElement('p');
+          renderInlineTextInto(p,block,sources);
+          container.appendChild(p);
+        };
+        for (let n = start; n < end; n++) {
+          const line = lines[n];
+          const heading = line.match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+          const bullet = line.match(/^(\s*)(?:[*+-]|(\d{1,3})[.)])\s+(.*)$/);
+          if (heading || /^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+            paragraph(); lists = []; item = null;
+            const mark = document.createElement(!heading ? 'hr' : heading[1].length < 3 ? 'h3' : 'h4');
+            if (heading) renderInlineTextInto(mark,heading[2].replace(/^\*\*(.+)\*\*$/,'$1'),sources);
+            container.appendChild(mark);
+          } else if (bullet) {
+            paragraph();
+            const depth = bullet[1].replace(/\t/g,'    ').length, tag = bullet[2] ? 'ol' : 'ul';
+            while (lists.length > 1 && depth < lists.at(-1).depth) lists.pop();
+            let list = lists.at(-1);
+            if (list && depth > list.depth + 1) {
+              list = {depth, el: document.createElement(tag)};
+              item.appendChild(list.el);
+              lists.push(list);
+            } else if (!list || list.el.localName !== tag) {
+              const parent = lists.length > 1 ? lists.at(-2).el.lastElementChild : container;
+              lists.pop();
+              list = {depth, el: document.createElement(tag)};
+              parent.appendChild(list.el);
+              lists.push(list);
+            }
+            if (bullet[2] && !list.el.childElementCount) list.el.start = Number(bullet[2]);
+            item = document.createElement('li');
+            renderInlineTextInto(item,bullet[3],sources);
+            list.el.appendChild(item);
+          } else if (!line.trim()) {
+            paragraph();
+          } else if (item && /^\s{2,}/.test(line)) {
+            item.append(document.createElement('br'));
+            renderInlineTextInto(item,line.trim(),sources);
+          } else {
+            lists = []; item = null;
+            words.push(line);
+          }
+        }
+        paragraph();
       }
       for (let i = 0; i + 2 < lines.length; i++) {
         if (!lines[i+1].includes('---')) continue;
@@ -7455,7 +7556,9 @@
       }
       const input = document.getElementById('promptInput');
       const text = input.value.trim();
-      if (activeAbort || pendingSources || preparingSources || launchInProgress || (!text && !attachedContextFiles.length)) return;
+      if (activeAbort || (!text && !attachedContextFiles.length)) return;
+      if (scanTable.busy || modelArena.busy || launchInProgress || pendingSources) return void explainBusy('Your draft stays here. Send it when that finishes.');
+      if (preparingSources) return;
       const sources = [...allSources(), ...attachedContextFiles];
       const question = text || 'Summarize the attached sources with citations.';
       const session = chatId;
@@ -7521,7 +7624,8 @@
       const images = retrievedContext?.images || [];
       const sourceCount = new Set([...pages, ...images].map(p => p.name)).size;
       if (answerMode !== byId('answerMode').value) return sourceNotice('Mode changed. Send again when ready.');
-      if (answerMode !== 'General' && !sourceCount) return sourceNotice('Add a readable source to continue.');
+      if (answerMode !== 'General' && !sourceCount) return sourceNotice('Answers here come from your files. Add one to continue. Your draft is ready.',
+        {label: 'Add files', run: () => byId(activeSpace ? 'spaceFilePicker' : 'contextFilePicker').click()});
       const rows = strict ? evidence.passages(pages) : [];
       if (strict && (!rows.length || images.length)) return sourceNotice('Strict needs readable text. Remove images and attach text or OCR pages.');
       const inputs = [...(activeSpace?.sources || []), ...chatHistory.flatMap(m => m.sources || []), ...attachedContextFiles];

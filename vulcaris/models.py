@@ -51,12 +51,20 @@ class ModelSpec:
     attention_key_length: int | None = None
     attention_value_length: int | None = None
     mmproj_size_gb: float | None = None
+    mmproj_download_gb: float | None = None  # published projector size, for download labels only
     local_mmproj_path: str | None = None
     source: str = "catalog"  # "catalog", "local" (found in the models folder), or "imported" (opened from disk)
     provenance: dict[str, Any] | None = None  # where the local file came from, when Vulcaris downloaded it
     revision: str | None = None  # Hub commit the catalog files are pinned to
     license: str | None = None
     split_parts: int = 1
+
+    def download_gb(self) -> float:
+        """What is still to download: the model and, for image models, its projector."""
+        size = 0.0 if self.local_path else self.size_gb
+        if self.mmproj_filename and not self.local_mmproj_path:
+            size += self.mmproj_download_gb or self.mmproj_size_gb or self.scratch_gb
+        return round(size, 2)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -103,6 +111,7 @@ def load_catalog() -> tuple[ModelSpec, ...]:
                 attention_key_length=entry.get("attention_key_length"),
                 attention_value_length=entry.get("attention_value_length"),
                 mmproj_size_gb=entry.get("mmproj_size_gb"),
+                mmproj_download_gb=entry.get("mmproj_download_gb"),
                 sha256=entry.get("sha256"),
                 mmproj_sha256=entry.get("mmproj_sha256"),
                 support=dict(entry.get("support") or {}),

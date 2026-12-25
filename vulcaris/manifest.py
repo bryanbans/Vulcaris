@@ -77,10 +77,7 @@ def recommend_for_hardware(
             continue
         support_tier = spec.support.get(hw.gpu_backend, "experimental")
         installed = bool(spec.local_path and (not spec.mmproj_filename or spec.local_mmproj_path))
-        download_gb = 0.0 if spec.local_path else spec.size_gb
-        if spec.mmproj_filename and not spec.local_mmproj_path:
-            download_gb += spec.mmproj_size_gb or spec.scratch_gb
-        download_gb = round(download_gb, 2)
+        download_gb = spec.download_gb()
         # Match the downloader preflight while giving installed files credit.
         total_disk = 0.0 if installed else round(max(
             download_gb, (0.0 if spec.local_path else spec.size_gb) + spec.scratch_gb

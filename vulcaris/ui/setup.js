@@ -266,7 +266,7 @@ const setupGuide = (() => {
     if (!options.some(m => m.id === selected)) selected = pick.model.id;
     function downloadLabel(m) {
       const size = (m.local_path ? 0 : m.size_gb) +
-        (m.mmproj_filename && !m.local_mmproj_path ? m.mmproj_size_gb || m.scratch_gb : 0);
+        (m.mmproj_filename && !m.local_mmproj_path ? m.mmproj_download_gb || m.mmproj_size_gb || m.scratch_gb : 0);
       if (!size) return 'Installed';
       return (m.has_partial ? 'Resume · ' : '') + Number(size.toFixed(2)) + ' GB';
     }
@@ -318,9 +318,6 @@ const setupGuide = (() => {
         ['Engine',(hw.engine_backend || hw.gpu_backend || 'unknown').toUpperCase()],
         ['Catalog status',rec.support_tier ? rec.support_tier+' for this engine type, not on this PC' : 'Unknown'],
         ['Evidence',rec.measurement ? 'Measured preset · '+rec.measurement.preset : 'Hardware estimate only']]);
-    }
-    if (task !== 'vision' && (!model.sha256 || model.mmproj_filename)) {
-      add(body,'p','For Benchmark My PC, choose a verified text model such as Qwen 2.5 Coder 1.5B. You can still tune this selection in Optimize My PC.','guideHint');
     }
     if (rec.installed && rec.can_start) {
       primary('Continue to test',() => show(4));
@@ -485,6 +482,7 @@ const setupGuide = (() => {
       const keep = !!back && allModels.some(row => row.model.id === before && row.model.local_path);
       await localRequest('/api/settings/finish-setup',{model_id:chosen.id,require_ready:true,keep_default:keep});
       if (!current(id)) return;
+      if (!keep) savedDefaultId = chosen.id;
       resume = null;
       dialog.close();
       selectedModelId = keep ? before : chosen.id;
@@ -513,7 +511,7 @@ const setupGuide = (() => {
     } else if (task === 'vision') {
       add(body,'p','In chat, use the attachment button to add a screenshot, then ask a question about it.','guideHint');
     } else {
-      const eligible = model.sha256 && !model.mmproj_filename && model.capabilities.includes('chat');
+      const eligible = model.sha256 && model.capabilities.includes('chat');
       add(body,'p','Next, check it on a real task: four release decisions from five short print-shop files, scored against a known answer. '+
         (eligible ? 'Benchmark My PC measures speed. ' : '')+'Or go straight to chat. You choose when a test starts.','guideHint');
       const actions = add(body,'div',null,'wizard-actions');

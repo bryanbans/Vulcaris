@@ -12,9 +12,11 @@ Choose **Scan to table** in the sidebar. Pick **Receipts** or **Invoices**, then
 
 Each image is read twice: once as a whole and once in overlapping strips. Every value must also appear in a strip, so a value the model made up is not found again. Select a row to see its image. Pointing at a value highlights the strip it was found in. Vulcaris adds up line items, subtotal and tax itself.
 
-A row goes under **Needs review** when the totals do not add up, a value was not found again, there is no total or the date cannot be read. The reason is shown, for example *Subtotal plus tax is $60.41, but the total says $60.12*. Correct the value and the checks run again, or choose **Mark as reviewed** to keep it as printed. A date such as 03/11/26 reads month first for dollar amounts and day first otherwise, with a button to switch.
+A row goes under **Needs review** when the totals do not add up, a value was not found again, the vendor or total is missing, there is nothing to add up, or the date is unclear. The reason is shown, for example *Subtotal plus tax is $60.41, but the total says $60.12*. Correct the value and the checks run again, or choose **Mark as reviewed** to keep it as printed. A date such as 03/11/26 can mean two days. Vulcaris uses the document's currency or another date on it to decide. If neither settles it, choose **Month first** or **Day first**, for that document or for all like it. **Checked** means the readings agree and the sums work. It is not a guarantee, so look over anything important.
 
 **Export CSV** writes one row per document with your edits noted. In Power, **Line items CSV** writes one row per purchased line. Tables are saved, so you can choose **Stop** and continue later from **Your tables**. Sample receipt 07 prints a wrong total on purpose.
+
+Clear photos taken straight on work best. A tilted photo is turned level for you. Invoices with more than about 20 lines on one page often need corrections. In our tests Qwen 2.5 VL 7B read long invoices better than Gemma 3 12B Vision. PDF and HEIC files are not read here. Use a screenshot of the PDF page, or save the photo as JPEG.
 
 ## Check a citation
 

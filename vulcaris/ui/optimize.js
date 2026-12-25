@@ -726,7 +726,7 @@ const nativeBench = (() => {
       confidence = h.sessions+' of 6 qualifying sessions. Repeat after restarting Studio under comparable conditions to estimate a timing interval.';
     }
     el('Confidence').textContent = confidence;
-    for (const [label,row] of [['Stock auto-fit',screen.stock],[candidate,screen.candidate]]) {
+    for (const [label,row] of [['llama.cpp auto-fit',screen.stock],[candidate,screen.candidate]]) {
       const card = document.createElement('section'), title = document.createElement('b');
       const arm = row === screen.stock ? 'stock' : 'candidate';
       const a = screen.pairs[screen.pairs.length-1][arm].launch;
@@ -794,7 +794,7 @@ const nativeBench = (() => {
       el('Run').disabled = data.tuning || stopping;
       if (target && target.settings.model_id !== el('Model').value) target = null;
       el('Pair').hidden = !!seconds || !!allModels.find(r => r.model.id === el('Model').value)?.model.mmproj_filename;
-      el('Pair').textContent = target ? 'Compare '+target.choice+' with llama.cpp · 5 pairs' : 'Compare stock and Vulcaris · 5 pairs';
+      el('Pair').textContent = target ? 'Compare '+target.choice+' with llama.cpp · 5 pairs' : 'Compare Vulcaris with llama.cpp auto-fit · 5 pairs';
       el('Pair').disabled = busy || setup || data.tuning;
       if (!busy && !seconds) {
         const tuning = data.screen?.protocol?.tuning;
@@ -816,7 +816,7 @@ const nativeBench = (() => {
       el('Run').textContent = busy ? 'Stop benchmark' : setup ? 'Open setup guide'
         : retest ? 'Retest '+target.choice : data.history.length ? 'New baseline' : 'Run baseline';
       el('Note').textContent = stopping ? 'Stopping after the current operation finishes...' : data.tuning ? 'Finish the tuning comparison before benchmarking.'
-        : setup && !busy ? 'Set up the engine and install a chat-capable catalog text model.'
+        : setup && !busy ? 'Finish setup and download a chat model first.'
         : data.phase || (seconds ? 'Ready for '+seconds+' seconds of continuous generation.' : 'Ready for two checks and nine timed replies.');
       if (busy && seconds && data.elapsed_s && !stopping) {
         el('Note').textContent = Math.min(seconds,data.elapsed_s)+' / '+seconds+' s - '+data.phase;
@@ -854,7 +854,7 @@ const nativeBench = (() => {
       if (found) el('Model').value = last;
       await refresh();
       if (id+1===generation && !busy && last && !found && models.length) {
-        el('Note').textContent = 'That model is unavailable for this test. Choose an installed catalog text model above.';
+        el('Note').textContent = 'That model is unavailable for this test. Choose another installed model above.';
       }
     } catch(e) {
       stopping = false;

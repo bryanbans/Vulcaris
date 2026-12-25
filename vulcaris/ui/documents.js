@@ -2178,7 +2178,7 @@ function renderActiveSpaceBar() {
   briefBtn.className = 'btn primary';
   briefBtn.style.cssText = 'padding:4px 10px;font-size:11.5px;';
   const pinCnt = (activeSpace.pins || []).length;
-  briefBtn.textContent = `Working Brief (${pinCnt})`;
+  briefBtn.textContent = pinCnt ? `Working Brief (${pinCnt})` : 'Working Brief';
   briefBtn.onclick = () => toggleBriefPane();
 
   const closeBtn = document.createElement('button');
@@ -2202,7 +2202,7 @@ function renderActiveSpaceBar() {
 
   const connectorBtn = document.createElement('button');
   connectorBtn.type = 'button';
-  connectorBtn.className = 'btn';
+  connectorBtn.className = 'btn power-only';
   connectorBtn.style.cssText = 'padding:4px 8px;font-size:11.5px;';
   connectorBtn.textContent = 'MCP connector';
   connectorBtn.onclick = openMcpConnector;
@@ -3356,9 +3356,9 @@ const assistantBuilder = (() => {
     const models = installed();
     const fits = m => workload === 'vision' ? m.capabilities?.includes('vision') :
       workload === 'coding' ? m.capabilities?.includes('coding') : true;
-    // Text tasks prefer a text model; the running or selected one comes first.
+    // The model you saved as your default comes first. After it, text tasks prefer a text model that is already running.
     const first = [latestStatus?.active_model?.id, selectedModelId];
-    const rank = m => (workload !== 'vision' && m.mmproj_filename ? 2 : 0) + (first.includes(m.id) ? 0 : 1);
+    const rank = m => m.id === savedDefaultId ? -1 : (workload !== 'vision' && m.mmproj_filename ? 2 : 0) + (first.includes(m.id) ? 0 : 1);
     return models.filter(fits).sort((a, b) => rank(a) - rank(b))[0] || null;
   }
   function show(step) {
@@ -3581,7 +3581,7 @@ const scanTable = (() => {
   const MONEY = new Set(['subtotal', 'tax', 'total']);
   const IMAGE_TYPES = /^image\/(png|jpeg|webp|gif|bmp)$/;
   let presets = null, table = null, images = new Map(), filter = 'all', selected = null;
-  let busy = false, stopAsked = false, wired = false;
+  let busy = false, stopAsked = false, wired = false, reading = null;
 
   const node = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -3595,6 +3595,7 @@ const scanTable = (() => {
     && (!m.mmproj_filename || m.local_mmproj_path));
   const money = (value, currency) => {
     if (value == null) return '';
+    if (currency === '$') return (Number(value) < 0 ? '-$' : '$') + Math.abs(Number(value)).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
     try {
       return Number(value).toLocaleString(undefined, currency ? {style:'currency', currency} : {minimumFractionDigits:2});
     } catch { return value; }
@@ -3629,7 +3630,8 @@ const scanTable = (() => {
     const models = visionModels();
     if (!models.length) throw Error('Set up a model that reads images first.');
     const running = latestStatus?.active_model;
-    const use = models.find(m => m.id === running?.id) || models.find(m => m.id === selectedModelId) || models[0];
+    const use = models.find(m => m.id === running?.id) || models.find(m => m.id === selectedModelId) ||
+      models.find(m => m.id === savedDefaultId) || models[0];
     selectedModelId = use.id;
     renderModelSelectors();
     const status = await readyForSources(true);
@@ -3657,16 +3659,63 @@ const scanTable = (() => {
   }
 
   // The model reads a copy at most 1600 pixels wide; strips are cut from the same copy.
-  function canvasFor(img) {
+  // A tilted photo is turned upright first, so an item and its price land in the same strip.
+  function canvasFor(img, angle = 0) {
     const scale = Math.min(1, 1600 / img.naturalWidth);
+    const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+    const turn = angle * Math.PI / 180, sin = Math.abs(Math.sin(turn)), cos = Math.cos(turn);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.width = Math.round(w * cos + h * sin);
+    canvas.height = Math.round(h * cos + w * sin);
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(turn);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
     return canvas;
+  }
+
+  // Degrees to turn a photo so its lines of text run level, or 0 when that is not clear.
+  // Text gathers into sharp rows only at the right angle, so the sharpest row profile wins.
+  function tiltOf(img) {
+    const w = 480, h = Math.max(1, Math.min(1400, Math.round(img.naturalHeight * w / img.naturalWidth)));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const sums = new Float64Array((w + 1) * (h + 1)), gray = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0, line = 0; x < w; x++) {
+      const i = y * w + x;
+      gray[i] = (data[i * 4] * 3 + data[i * 4 + 1] * 6 + data[i * 4 + 2]) / 10;
+      line += gray[i];
+      sums[(y + 1) * (w + 1) + x + 1] = sums[y * (w + 1) + x + 1] + line;
+    }
+    const xs = [], ys = [], r = 9;
+    for (let y = r; y < h - r; y++) for (let x = r; x < w - r; x++) {
+      const a = (y - r) * (w + 1), b = (y + r + 1) * (w + 1);
+      const mean = (sums[b + x + r + 1] - sums[b + x - r] - sums[a + x + r + 1] + sums[a + x - r]) / ((2 * r + 1) ** 2);
+      if (gray[y * w + x] < mean * 0.82) { xs.push(x - w / 2); ys.push(y - h / 2); }
+    }
+    if (xs.length < 200) return 0;
+    const rows = new Float64Array(w + h + 4);
+    const sharpness = degrees => {
+      const s = Math.sin(degrees * Math.PI / 180), c = Math.cos(degrees * Math.PI / 180);
+      rows.fill(0);
+      for (let i = 0; i < xs.length; i++) rows[Math.round(xs[i] * s + ys[i] * c + rows.length / 2)]++;
+      let sum = 0;
+      for (let i = 1; i < rows.length; i++) sum += (rows[i] - rows[i - 1]) ** 2;
+      return sum;
+    };
+    const level = sharpness(0);
+    let best = 0, top = level;
+    for (let d = -20; d <= 20; d += 1) { const v = sharpness(d); if (v > top) { top = v; best = d; } }
+    for (let d = best - 0.75; d <= best + 0.76; d += 0.25) { const v = sharpness(d); if (v > top) { top = v; best = d; } }
+    return Math.abs(best) >= 0.75 && top > level * 1.08 ? best : 0;
   }
 
   function strips(canvas) {
@@ -3707,16 +3756,19 @@ const scanTable = (() => {
   }
 
   async function readRow(model, name) {
-    const canvas = canvasFor(await loadImage(await imageUrl(name)));
+    const img = await loadImage(await imageUrl(name));
+    const angle = tiltOf(img);
+    const canvas = canvasFor(img, angle);
     const preset = presets[table.preset];
-    const whole = canvas.toDataURL('image/png');
-    const reply = await ask(model, whole, preset.prompt, 900);
+    // Turning a photo softens its print, so only the strips use the upright copy.
+    const whole = (angle ? canvasFor(img) : canvas).toDataURL('image/png');
+    const reply = await ask(model, whole, preset.prompt, 4000);
     const bands = [];
     for (const strip of strips(canvas)) {
       if (stopAsked) throw Error('stopped');
-      bands.push({top: strip.top, bottom: strip.bottom, text: await ask(model, strip.url, presets._band_prompt, 220)});
+      bands.push({top: strip.top, bottom: strip.bottom, text: await ask(model, strip.url, presets._band_prompt, 600)});
     }
-    return api({action: 'build', preset: table.preset, reply, bands, name, height: canvas.height});
+    return api({action: 'build', preset: table.preset, reply, bands, name, height: canvas.height, angle});
   }
 
   async function storeRow(row) {
@@ -3735,11 +3787,17 @@ const scanTable = (() => {
     showError('');
     render();
     try {
+      $('stProgress').textContent = 'Starting the image model…';
       const model = await ensureModel();
       preparingSources = true;
+      const started = performance.now();
       for (const [i, row] of pending.entries()) {
         if (stopAsked) break;
-        $('stProgress').textContent = `Reading ${i + 1} of ${pending.length}: ${row.name}`;
+        reading = row.name;
+        render();
+        const left = i ? (performance.now() - started) / i * (pending.length - i) / 1000 : 0;
+        $('stProgress').textContent = `Reading ${i + 1} of ${pending.length}` +
+          (left ? ` · about ${left < 90 ? Math.max(5, Math.round(left / 5) * 5) + ' s' : Math.round(left / 60) + ' min'} left` : '');
         try {
           await storeRow(await readRow(model, row.name));
         } catch (err) {
@@ -3754,14 +3812,26 @@ const scanTable = (() => {
       showError(err.message);
     } finally {
       busy = false;
+      reading = null;
       preparingSources = false;
       render();
     }
   }
 
+  // Which files were left out, and what the owner can do about them.
+  function leftOut(files) {
+    const has = pattern => files.some(f => pattern.test(f.name));
+    const tips = [];
+    if (has(/\.pdf$/i)) tips.push('For a PDF, add a screenshot of the page, or attach the PDF in Chat to ask about it.');
+    if (has(/\.hei[cf]$/i)) tips.push('For iPhone HEIC photos, save them as JPEG first. In Windows Photos, choose Save as.');
+    return tips.join(' ');
+  }
+
   async function addFiles(files) {
-    files = [...files].filter(f => IMAGE_TYPES.test(f.type));
-    if (!files.length) return showError('Choose PNG, JPEG, WebP, GIF or BMP images.');
+    const all = [...files];
+    files = all.filter(f => IMAGE_TYPES.test(f.type));
+    const skipped = all.filter(f => !IMAGE_TYPES.test(f.type));
+    if (!files.length) return showError(`Scan to table reads PNG, JPEG, WebP, GIF and BMP images. ${leftOut(skipped)}`.trim());
     if (files.some(f => f.size > 15 * 1024 * 1024)) return showError('Each image can be up to 15 MB.');
     if (busy) return showError('Wait for the current reading to finish or stop it first.');
     if (!visionModels().length) { describeModel(); return showError('Set up a model that reads images first.'); }
@@ -3781,6 +3851,7 @@ const scanTable = (() => {
     } catch (err) { return showError(err.message); }
     render();
     readPending();
+    if (skipped.length) showError(`${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} left out because only images can be read here. ${leftOut(skipped)}`.trim());
   }
 
   function defaultTitle() {
@@ -3820,7 +3891,7 @@ const scanTable = (() => {
   function chip(row) {
     const [cls, text] = row.status === 'checked' ? ['ok', '✓ Checked'] : row.status === 'review'
       ? (row.reviewed ? ['ok', '✓ Reviewed'] : ['review', '! Needs review'])
-      : row.status === 'error' ? ['error', 'Could not read'] : ['wait', busy ? 'Waiting' : 'Not read yet'];
+      : row.status === 'error' ? ['error', 'Could not read'] : ['wait', row.name === reading ? 'Reading…' : busy ? 'Waiting' : 'Not read yet'];
     return node('span', 'st-chip ' + cls, text);
   }
 
@@ -3852,7 +3923,9 @@ const scanTable = (() => {
     }
     const keys = presets[table.preset].fields;
     const head = node('tr');
-    for (const label of ['File', ...keys.map(k => LABELS[k]), 'Status']) head.append(node('th', null, label));
+    // With a document open, only the columns that tell rows apart stay, and the status stays first in view.
+    const optional = key => !['vendor', 'total'].includes(key);
+    head.append(node('th', null, 'File'), node('th', null, 'Status'), ...keys.map(k => node('th', optional(k) ? 'st-opt' : null, LABELS[k])));
     $('stGrid').tHead.replaceChildren(head);
     const body = $('stGrid').tBodies[0];
     body.replaceChildren();
@@ -3861,15 +3934,15 @@ const scanTable = (() => {
       const tr = node('tr');
       tr.tabIndex = 0;
       tr.setAttribute('aria-selected', String(row.name === selected));
-      tr.append(node('td', null, row.name));
+      const status = node('td'); status.append(chip(row));
+      tr.append(node('td', null, row.name), status);
       for (const key of keys) {
         const f = row.fields?.[key];
-        const td = node('td', MONEY.has(key) ? 'num' : null,
+        const td = node('td', [MONEY.has(key) && 'num', optional(key) && 'st-opt'].filter(Boolean).join(' '),
           f ? (MONEY.has(key) ? money(f.value, row.currency) : f.value ?? '') : '');
         if (f && f.value != null && !f.found_again) td.title = 'Not found again in the image';
         tr.append(td);
       }
-      const status = node('td'); status.append(chip(row)); tr.append(status);
       tr.onclick = () => select(row.name);
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(row.name); } };
       body.append(tr);
@@ -3898,6 +3971,29 @@ const scanTable = (() => {
     render();
   }
 
+  // Buttons that settle which way round a document writes its dates.
+  function dateChoice(row) {
+    const open = r => r.fields && !r.date_settled && Object.values(r.fields).some(x => x.note && !x.edited);
+    const others = open(row) ? table.rows.filter(r => r !== row && open(r)) : [];
+    const line = node('div', 'st-date');
+    const all = node('input'); all.type = 'checkbox';
+    for (const [order, text] of [['mdy', 'Month first'], ['dmy', 'Day first']]) {
+      if (row.date_settled && order === row.date_order) continue;
+      const pick = node('button', 'btn', text); pick.type = 'button';
+      pick.onclick = async () => {
+        for (const r of all.checked ? others : []) await storeRow(await api({action: 'recheck', row: r, edits: {}, date_order: order}));
+        edit(row, {}, order);
+      };
+      line.append(pick);
+    }
+    if (others.length) {
+      const label = node('label');
+      label.append(all, ` Also for ${others.length} other date${others.length === 1 ? '' : 's'} like this`);
+      line.append(label);
+    }
+    return line;
+  }
+
   function renderDetail() {
     const box = $('stDetail');
     const row = table?.rows.find(r => r.name === selected);
@@ -3921,7 +4017,7 @@ const scanTable = (() => {
     end.append(remove, close); head.append(end);
     const picture = node('div', 'st-image');
     const img = node('img'); img.alt = row.name;
-    imageUrl(row.name).then(url => { img.src = url; }).catch(() => { img.alt = 'The image is missing.'; });
+    imageUrl(row.name).then(async url => { img.src = row.angle ? canvasFor(await loadImage(url), row.angle).toDataURL('image/jpeg', 0.9) : url; }).catch(() => { img.alt = 'The image is missing.'; });
     picture.append(img);
     const marks = new Map();
     const mark = (key, loc) => {
@@ -3937,14 +4033,16 @@ const scanTable = (() => {
       el.addEventListener('focusin', () => { on(true); marks.get(key)?.scrollIntoView({block: 'nearest'}); });
       el.addEventListener('focusout', () => on(false));
     };
-    box.replaceChildren(head, picture);
     if (!row.fields) {
-      box.append(node('p', row.status === 'error' ? 'st-error' : 'st-note',
+      box.replaceChildren(head, picture,node('p', row.status === 'error' ? 'st-error' : 'st-note',
         row.status === 'error' ? row.error || 'This image could not be read.' : 'Not read yet.'));
       return;
     }
     const checks = node('ul', 'st-checks');
-    for (const c of row.checks) checks.append(node('li', c.ok ? 'ok' : 'bad', c.text));
+    for (const c of [...row.checks].sort((a, b) => a.ok - b.ok)) checks.append(node('li', c.ok ? 'ok' : 'bad', c.text));
+    box.replaceChildren(head, node('h4', null, 'Checks'), checks);
+    if (!row.date_settled && Object.values(row.fields).some(f => f.note && !f.edited)) box.append(dateChoice(row));
+    box.append(picture);
     const fields = node('div', 'st-fields');
     for (const key of presets[table.preset].fields) {
       const f = row.fields[key];
@@ -3959,16 +4057,12 @@ const scanTable = (() => {
       const parts = [];
       if (f.edited) parts.push('Edited by you.');
       else if (f.value != null) parts.push(f.found_again ? 'Found again in the image.' : 'Not found again. Check it against the image.');
-      if (f.note) parts.push(f.note);
+      if (f.note && !f.edited) parts.push(f.note);
       if (f.printed && f.kind === 'date' && f.printed !== f.value) parts.push(`Printed “${f.printed}”.`);
       const small = node('small', !f.found_again && f.value != null ? 'miss' : null, parts.join(' '));
       wrap.append(small);
       if (f.note && !f.edited) {
-        const flip = node('button', 'btn', row.date_order === 'mdy' ? 'Read as day first' : 'Read as month first');
-        flip.type = 'button';
-        flip.style.cssText = 'grid-column:2;justify-self:start;font-size:12px;padding:2px 8px';
-        flip.onclick = () => edit(row, {}, row.date_order === 'mdy' ? 'dmy' : 'mdy');
-        wrap.append(flip);
+        if (row.date_settled) wrap.append(dateChoice(row));
       }
       mark(key, f.location); hover(wrap, key);
       fields.append(wrap);
@@ -3992,7 +4086,7 @@ const scanTable = (() => {
     addLine.style.cssText = 'justify-self:start;font-size:12px;padding:3px 10px';
     addLine.onclick = () => edit(row, {items: [...itemEdits(), {description: 'New line', amount: '0.00', edited: true}]});
     items.append(addLine);
-    box.append(node('h4', null, 'Checks'), checks, node('h4', null, 'Values'), fields,
+    box.append(node('h4', null, 'Values'), fields,
                node('h4', null, `Line items (${row.items.length})`), items);
     if (row.status === 'review') {
       const ok = node('button', 'btn' + (row.reviewed ? '' : ' primary'), row.reviewed ? 'Undo reviewed' : 'Mark as reviewed');
@@ -4162,13 +4256,14 @@ const modelArena = (() => {
     selectedModelId = modelId;
     renderModelSelectors();
     $('arStatus').textContent = `Loading the model for Answer ${side}…`;
+    abort = new AbortController();
     await readyForSources(false);
+    abort.signal.throwIfAborted();
     preparingSources = true;
     $('arStatus').textContent = `Answer ${side} is writing…`;
     const body = $('arBody' + side);
     const t0 = performance.now();
     let first = null, text = '', tokens = null;
-    abort = new AbortController();
     const resp = await fetch('/v1/chat/completions', {
       method: 'POST', signal: abort.signal,
       headers: {'Content-Type': 'application/json', 'X-Vulcaris-Client': 'desktop'},
@@ -4308,6 +4403,7 @@ const modelArena = (() => {
     $('arBusyBadge').hidden = !busy;
     $('arGo').disabled = busy || installed().length < 2;
     $('arStop').hidden = !busy;
+    $('arStop').disabled = false;
     for (const id of ['arModelA', 'arModelB', 'arPrompt']) $(id).disabled = busy;
     $('arRound').hidden = !round;
     $('arVote').hidden = !round || busy || round.answers.length < 2 || !!round.voted;
@@ -4317,7 +4413,11 @@ const modelArena = (() => {
   function wire() {
     wired = true;
     $('arGo').onclick = compare;
-    $('arStop').onclick = () => abort?.abort();
+    $('arStop').onclick = () => {
+      abort?.abort();
+      if (busy) $('arStatus').textContent = 'Stopping when the model has finished loading…';
+      $('arStop').disabled = true;
+    };
     $('arPrompt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) compare(); };
     for (const btn of $('arVote').querySelectorAll('[data-winner]')) btn.onclick = () => vote(btn.dataset.winner);
     $('arGuide').onchange = async () => {

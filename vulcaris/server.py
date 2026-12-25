@@ -627,7 +627,10 @@ def _create_handler(
                                                      reserve_gb=reserve, explicit_model=True)
                     else:
                         rec = recommendation(engine, wl, kv_q, reserve)
-                    self._send_json(rec.to_dict())
+                    result = rec.to_dict()
+                    part = Path(engine.config.models_dir) / (result["model"]["default_filename"] + ".part")
+                    result["model"]["has_partial"] = part.is_file()
+                    self._send_json(result)
                 except ValueError as exc:
                     self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
@@ -906,6 +909,7 @@ def _create_handler(
                     part_path = models_root / f"{m.default_filename}.part"
                     md = m.to_dict()
                     md["has_partial"] = part_path.is_file()
+                    md["download_gb"] = m.download_gb()
                     items.append({"model": md, "plan": plan.to_dict()})
                 self._send_json({"models": items})
                 return
@@ -2605,7 +2609,8 @@ def scan_table_action(payload: dict[str, Any]) -> Any:
     if action == "build":
         return scan_table.build_row(str(payload.get("preset") or ""), payload.get("reply"), payload.get("bands"),
                                     name=str(payload.get("name") or ""), height=float(payload.get("height") or 0),
-                                    date_order=str(payload.get("date_order") or "auto"))
+                                    date_order=str(payload.get("date_order") or "auto"),
+                                    angle=float(payload.get("angle") or 0))
     if action == "recheck":
         row = payload.get("row")
         if not isinstance(row, dict) or not row.get("reply"):
@@ -2686,7 +2691,7 @@ def serve_vulcaris(
 ) -> int:
     server, engine = create_server(host=host, port=port)
     catalog = load_catalog()
-    initial_model = model_id or engine.config.default_model or catalog[0].id
+    initial_model = model_id or (engine.config.setup_complete and engine.config.default_model) or catalog[0].id
     status = engine.launch(
         initial_model,
         reuse=True,

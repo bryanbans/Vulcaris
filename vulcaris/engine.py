@@ -1889,7 +1889,6 @@ class BenchEngine:
     def _demo_completion(self, payload: dict[str, Any]) -> dict[str, Any]:
         catalog = load_catalog()
         model = self.state.active_model or catalog[0]
-        plan = self.state.active_plan or plan_execution(model, self.hardware)
         messages = payload.get("messages", [])
         tools = payload.get("tools") or []
         now = int(time.time())
@@ -1927,7 +1926,6 @@ class BenchEngine:
             }
 
         last_text = ""
-        image_count = 0
         for msg in reversed(messages):
             if msg.get("role") == "user":
                 content = msg.get("content", "")
@@ -1939,43 +1937,11 @@ class BenchEngine:
                         if isinstance(part, dict):
                             if part.get("type") == "text":
                                 text_parts.append(part.get("text", ""))
-                            elif part.get("type") == "image_url":
-                                image_count += 1
                     last_text = "\n".join(text_parts).strip()
                 break
 
-        lower = last_text.lower()
-        if image_count > 0:
-            reply = (
-                f"[Vulcaris Demo · {model.name} · {plan.fit_label}]\n\n"
-                f"Received {image_count} image(s) locally with prompt: \"{last_text or 'Analyze this image'}\".\n\n"
-                "With `llama-server` and a vision `.gguf` + `--mmproj` projector loaded, Vulcaris runs "
-                f"vision analysis 100% locally across {plan.vram_allocated_gb:.1f} GB VRAM, "
-                f"{plan.ram_allocated_gb:.1f} GB RAM, and {plan.ssd_mmap_gb:.1f} GB SSD mmap."
-            )
-        elif any(k in lower for k in ("code", "python", "function", "bug", "refactor", "script", "rust", "ts", "js")):
-            reply = (
-                f"[Vulcaris Demo · {model.name} · {plan.fit_label}]\n\n"
-                "Sample local coding response over Vulcaris's OpenAI/Anthropic-compatible API:\n\n"
-                "```python\n"
-                "def allocate_tiers(model_gb: float, vram_gb: float, ram_gb: float) -> dict[str, float]:\n"
-                "    gpu = min(model_gb, vram_gb)\n"
-                "    ram = min(model_gb - gpu, ram_gb)\n"
-                "    ssd = max(0.0, model_gb - gpu - ram)\n"
-                "    return {'gpu': round(gpu, 2), 'ram': round(ram, 2), 'ssd': round(ssd, 2)}\n"
-                "```\n\n"
-                f"Run `vulcaris setup` and `vulcaris pull {model.id}` to switch from Demo Runtime to live weights."
-            )
-        else:
-            reply = (
-                f"[Vulcaris Demo · {model.name} · {plan.fit_label}]\n\n"
-                f"Prompt received locally: \"{last_text or '(empty)'}\"\n\n"
-                f"Tiered Memory Plan on your hardware:\n"
-                f"- GPU VRAM:   {plan.vram_allocated_gb:.1f} GB ({plan.gpu_layers}/{plan.total_layers} layers)\n"
-                f"- System RAM: {plan.ram_allocated_gb:.1f} GB\n"
-                f"- SSD mmap:   {plan.ssd_mmap_gb:.1f} GB (KV cache: {plan.kv_quant}, ctx: {plan.recommended_context})\n\n"
-                "Run `vulcaris setup` to install `llama-server` and `vulcaris pull` to download real GGUF weights."
-            )
+        reply = ("This is a sample reply. No model is running in Vulcaris yet. "
+                 "Open Vulcaris, finish setup and start a model to get real answers.")
 
         return {
             "id": f"vulcaris-demo-{now}",

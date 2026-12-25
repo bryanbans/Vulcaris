@@ -38,7 +38,8 @@ class TestValues(unittest.TestCase):
     def test_currency(self):
         self.assertEqual(st.currency_of("€9.13"), "EUR")
         self.assertEqual(st.currency_of("CAD 12.00"), "CAD")
-        self.assertEqual(st.currency_of("$5"), "USD")
+        self.assertEqual(st.currency_of("$5"), "$")
+        self.assertEqual(st.currency_of("US$5"), "USD")
         self.assertIsNone(st.currency_of("12.00"))
 
     def test_dates(self):
@@ -61,7 +62,7 @@ class TestRows(unittest.TestCase):
     def test_clean_receipt_is_checked_and_located(self):
         row = st.build_row("receipt", REPLY, bands_for(RECEIPT), name="r.png", height=300)
         self.assertEqual(row["status"], "checked", row["checks"])
-        self.assertEqual(row["currency"], "USD")
+        self.assertEqual(row["currency"], "$")
         self.assertEqual(row["fields"]["total"]["value"], "60.41")
         total = row["fields"]["total"]["location"]
         self.assertLessEqual(total["top"], 8 * 30)
@@ -135,6 +136,104 @@ class TestRows(unittest.TestCase):
                  "items": [{"description": "Widgets", "amount": "$100.00"}]}
         row = st.build_row("invoice", reply, bands_for(lines), name="i.png", height=240)
         self.assertEqual(row["status"], "checked", row["checks"])
+
+
+class TestNoWrongValuePassesAsChecked(unittest.TestCase):
+    """Each of these was once marked Checked with a wrong value, or could have been."""
+
+    def row(self, lines, preset="receipt", **reply):
+        return st.build_row(preset, {"vendor": lines[0], "items": [], **reply}, bands_for(lines), name="x.png", height=30 * len(lines))
+
+    def failed(self, row):
+        return [c["text"] for c in row["checks"] if not c["ok"]]
+
+    def test_date_and_currency_come_from_the_whole_document(self):
+        lines = ["HARBOUR CAFE", "Date 05/12/2026", "Coffee $4.50", "Subtotal $4.50", "GST $0.45", "Total AUD $4.95"]
+        reply = dict(date="05/12/2026", subtotal="$4.50", tax="$0.45", total="$4.95",
+                     items=[{"description": "Coffee", "amount": "$4.50"}])
+        row = self.row(lines, **reply)
+        self.assertEqual((row["currency"], row["fields"]["date"]["value"]), ("AUD", "2026-12-05"))
+        self.assertEqual(row["status"], "checked", row["checks"])
+        # A bare dollar sign settles neither the country nor the date.
+        row = self.row([l.replace("AUD ", "") for l in lines], **reply)
+        self.assertEqual((row["currency"], row["status"]), ("$", "review"))
+        self.assertIn("could be 12 May 2026 or 5 December 2026", self.failed(row)[0])
+        # Choosing the order settles it, and another date printed on the document does too.
+        self.assertEqual(st.recheck(row, {}, "dmy")["status"], "checked")
+        row = self.row([l.replace("AUD ", "") for l in lines] + ["Printed 13/12/2026"], **reply)
+        self.assertEqual((row["fields"]["date"]["value"], row["status"]), ("2026-12-05", "checked"))
+
+    def test_invoice_number_must_match_exactly(self):
+        lines = ["ACME", "Invoice no.", "INV-20417", "Date 2026-11-14", "Work $10.00", "Subtotal $10.00", "Total $10.00"]
+        reply = dict(date="2026-11-14", subtotal="$10.00", total="$10.00", items=[{"description": "Work", "amount": "$10.00"}])
+        self.assertEqual(self.row(lines, "invoice", invoice_number="INV-20417", **reply)["status"], "checked")
+        for wrong in ("INV-20477", "INV-2041", "20417", "INV-204179", "INV20417", "INV/20417"):
+            row = self.row(lines, "invoice", invoice_number=wrong, **reply)
+            self.assertEqual(row["status"], "review", wrong)
+            self.assertFalse(row["fields"]["invoice_number"]["found_again"], wrong)
+
+    def test_strips_that_disagree_about_an_invoice_number_need_review(self):
+        bands = [{"top": 0, "bottom": 60, "text": "Invoice INV-20417"}, {"top": 30, "bottom": 90, "text": "Invoice INV-20477"}]
+        row = st.build_row("invoice", {"vendor": None, "invoice_number": "INV-20417"}, bands, name="x", height=90)
+        self.assertFalse(row["fields"]["invoice_number"]["found_again"])
+
+    def test_missing_vendor_or_nothing_to_add_up_needs_review(self):
+        lines = ["SHOP", "Date 2026-11-14", "Total $10.00"]
+        self.assertEqual(self.failed(self.row(lines, date="2026-11-14", total="$10.00")),
+                         ["There is nothing to add up on this document. Check the total against the image."])
+        row = self.row(lines + ["Work $10.00"], vendor=None, date="2026-11-14", total="$10.00",
+                       items=[{"description": "Work", "amount": "$10.00"}])
+        self.assertEqual(self.failed(row), ["No vendor was read."])
+
+    def test_quantity_and_unit_price_columns(self):
+        self.assertEqual([str(a) for a in st._amounts("Oak shelf bracket 3 95.70 287.10")], ["3", "95.70", "287.10"])
+        self.assertIn(Decimal("1234.50"), st._amounts("Total 1 234,50"))
+        self.assertTrue(st._line_has("money", Decimal("287.10"), "Oak shelf bracket 3 95.70 287.10"))
+        self.assertFalse(st._line_has("money", Decimal("3.00"), "Oak shelf bracket 3 95.70 287.10"))
+
+    def test_a_row_with_each_cell_on_its_own_line(self):
+        text = "Oak bracket\n3\n95.70\n287.10\nBirch panel\n2\n44.24\n88.48\nSubtotal\n375.58\nTip\n4.42\nTotal\n380.00"
+        bands = [{"top": 0, "bottom": 400, "text": "ACME\nDate 2026-11-14\n" + text}]
+        reply = {"vendor": "ACME", "date": "2026-11-14", "subtotal": "375.58", "total": "380.00",
+                 "items": [{"description": "Oak bracket", "amount": "287.10"}, {"description": "Birch panel", "amount": "88.48"}]}
+        row = st.build_row("receipt", reply, bands, name="x", height=400)
+        self.assertEqual(row["status"], "checked", row["checks"])
+        # An amount from the next row is not this item's amount.
+        reply["items"][0]["amount"], reply["items"][1]["amount"] = "88.48", "287.10"
+        row = st.build_row("receipt", reply, bands, name="x", height=400)
+        self.assertFalse(row["items"][0]["found_again"])
+        self.assertEqual(row["status"], "review")
+
+    def test_printed_tip_or_discount_explains_the_total(self):
+        lines = ["LUCE", "Date 2026-11-28", "Lasagne 48.40", "Subtotal 48.40", "Tax 4.36", "Tip 9.68", "Total 62.44"]
+        reply = dict(date="2026-11-28", subtotal="48.40", tax="4.36", total="62.44", items=[{"description": "Lasagne", "amount": "48.40"}])
+        row = self.row(lines, **reply)
+        self.assertEqual(row["status"], "checked", row["checks"])
+        self.assertIn("Subtotal plus tax and tip equals the total, 62.44.", [c["text"] for c in row["checks"]])
+        self.assertEqual(self.row([l for l in lines if "Tip" not in l], **reply)["status"], "review")
+
+    def test_cut_off_reply_is_never_a_blank_or_checked_row(self):
+        whole = json.dumps({"vendor": "ACME", "date": "2026-11-14", "subtotal": "$3.00", "total": "$3.00",
+                            "items": [{"description": f"Part {i}", "amount": "$1.00"} for i in range(3)]})
+        cut = whole[:whole.index("Part 2") + 3]
+        lines = ["ACME", "Date 2026-11-14", "Part 0 $1.00", "Part 1 $1.00", "Part 2 $1.00", "Subtotal $3.00", "Total $3.00"]
+        row = st.build_row("receipt", cut, bands_for(lines), name="x", height=210)
+        self.assertEqual((row["fields"]["vendor"]["value"], len(row["items"]), row["status"]), ("ACME", 2, "review"))
+        self.assertIn("The model stopped before the end of this document, so lines may be missing.", self.failed(row))
+        with self.assertRaises(ValueError):
+            st.build_row("receipt", '[{"description": "Part", "amount": "$1.00"}', [], name="x", height=1)
+
+    def test_rows_saved_by_an_older_version_are_checked_again(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            table = st.create("Old", "receipt", base)
+            row = self.row(["SHOP", "Date 05/12/2026", "Tea $4.00", "Total $4.00"], date="05/12/2026", total="$4.00",
+                           items=[{"description": "Tea", "amount": "$4.00"}])
+            path = base / table["id"] / "table.json"
+            data = json.loads(path.read_text(encoding="utf-8"))
+            data["rows"] = [dict(row, status="checked", checks=[])]
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(st.get(table["id"], base)["rows"][0]["status"], "review")
 
 
 class TestCsvAndStorage(unittest.TestCase):

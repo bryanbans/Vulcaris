@@ -1,4 +1,5 @@
 """Last-working launch records reject stale or corrupt artifacts."""
+import json
 import tempfile
 import threading
 import unittest
@@ -55,6 +56,11 @@ class LaunchRecoveryTest(unittest.TestCase):
             self.assertEqual(saved["_threads"], 4)
             self.assertTrue(recovery.auto_resume(self.engine.config))
             self.assertFalse(recovery.auto_resume(replace(self.engine.config, default_model="another-model")))
+            other = replace(self.engine.config, default_model="another-model", setup_complete=True)
+            with patch.object(recovery, "preferences", return_value=json.loads(
+                    (recovery.vulcaris_home() / "last-working-launch.json").read_text(encoding="utf-8"))["preferences"]):
+                self.assertFalse(recovery.auto_resume(other, default_installed=True))
+                self.assertTrue(recovery.auto_resume(other))
             previous = self.engine.state.process
             start.fail = True
             failed = self.engine.launch(self.model.id, context_length=8192, reuse=True)

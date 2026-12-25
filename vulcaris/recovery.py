@@ -95,10 +95,12 @@ def exists():
     return (vulcaris_home() / "last-working-launch.json").is_file()
 
 
-def auto_resume(config):
+def auto_resume(config, default_installed=False):
     """Respect settings changed since the recorded launch; corrupt records still surface an error."""
     try:
         record = json.loads((vulcaris_home() / "last-working-launch.json").read_text(encoding="utf-8"))
+        if default_installed and config.setup_complete and record["settings"]["model_id"] != config.default_model:
+            return False  # Another model was used last. Start the one saved as the default.
         return record["preferences"] == preferences(config)
     except (OSError, ValueError, KeyError, TypeError):
         return True

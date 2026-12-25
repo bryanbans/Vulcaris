@@ -1597,7 +1597,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_rm.set_defaults(func=_cmd_rm)
 
     p_run = sub.add_parser("run", help="Launch Vulcaris Desktop UI and OpenAI/Anthropic local APIs")
-    p_run.add_argument("model_id", nargs="?", default=default_id)
+    p_run.add_argument("model_id", nargs="?", default=None, help="Model to start (default: the one saved in setup)")
     p_run.add_argument("--host", default="127.0.0.1")
     p_run.add_argument("--port", type=int, default=4141)
     p_run.add_argument("--gguf", default=None, help="Path to a local .gguf model file")

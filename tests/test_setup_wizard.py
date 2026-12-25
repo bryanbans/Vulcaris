@@ -231,3 +231,14 @@ class SetupAdviceTests(unittest.TestCase):
         self.assertIn("runKey(after) !== key", js)
         self.assertIn("testedFor !== runKey(st)", js)
         self.assertIn("Only Finish changes the default model", js)
+
+
+class TestDownloadSize(unittest.TestCase):
+    def test_label_adds_the_projector_and_specs_still_rebuild(self):
+        from dataclasses import replace
+        from vulcaris.models import ModelSpec, get_model
+        gemma = get_model("gemma-3-12b-vision")
+        self.assertEqual(gemma.download_gb(), 8.45)
+        self.assertEqual(replace(gemma, local_path="x.gguf").download_gb(), 0.85)
+        # Installed models are rebuilt from their own dictionary.
+        self.assertEqual(ModelSpec(**gemma.to_dict()).id, gemma.id)

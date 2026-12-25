@@ -2,6 +2,28 @@
 
 [Windows releases](https://github.com/bryanbans/Vulcaris/releases) · [Setup and verification](docs/guide/start.md) · [Test evidence](docs/ROADMAP-EVIDENCE.md)
 
+## Unreleased
+
+**Scan to table**
+
+- Wrong values no longer pass as **Checked** in the cases we found. An invoice number must match the second reading exactly, dashes and slashes included. A receipt with no vendor, or with nothing to add up, goes to **Needs review**.
+- The currency comes from the whole document, so *Total AUD* or *A$* settles it. A bare *$* stays *$* instead of being saved as US dollars.
+- A date such as 05/12/2026 is checked only when something on the document settles which way round it goes: its currency, or another date. Otherwise the row names both dates and asks you to choose, with one tick to apply your choice to the other dates like it.
+- Fewer good scans need review. Tilted photos are turned level before the second reading, lines with quantity and unit price columns are understood, and a printed tip, delivery charge or discount explains a total.
+- Long invoices are no longer cut off and shown as a blank row. If the model does stop early, the row says lines may be missing.
+- Tables saved by 0.46.0 are checked again with these rules when you open them, so some rows can move to **Needs review**.
+- The reason a row needs review is now above the image, and the total and status stay in view while a document is open. Reading shows the time left. Files that are not images say what to do with a PDF or an iPhone HEIC photo.
+
+**First use**
+
+- While a table is being read or two models are being compared, sending a message says so and keeps your draft. You can open other chats meanwhile.
+- Replies show headings, lists and italics instead of raw `#` and `*`.
+- Vulcaris reopens with the default model you saved, not the last one you tried, and `vulcaris run` starts it too. New assistants use it too when it suits the task.
+- **Try sample chat** is gone from Models. Without a running model, the local API says so in plain words.
+- Download sizes agree between Models and setup, and setup offers **Resume download** after a restart.
+- A download blocked by Offline Lock explains itself on the page you are on. The Offline Lock switch shows at full size and unavailable buttons look unavailable. **Stop** in Model arena also works while a model loads.
+- Home has a **Scan receipts to a table** card. **No model installed** opens the setup wizard. An answer that needs files offers **Add files**.
+
 ## [0.46.0](https://github.com/bryanbans/Vulcaris/releases/tag/v0.46.0)
 
 - **Scan to table** in the sidebar turns a folder of receipts or invoices into a table, on this PC. Drop images or a folder, or choose **Try 12 sample receipts**. The image model reads each document once as a whole and again in overlapping strips. A value counts as found only when a strip reading contains it too, and pointing at a value highlights where it is in the image. Code, not the model, adds up line items, subtotal and tax. A total that does not match, a value not found again or a date that cannot be read puts the row under **Needs review** with the reason in plain words. Correct a value and the checks run again, or mark the row as reviewed.

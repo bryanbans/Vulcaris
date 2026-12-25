@@ -32,7 +32,8 @@ from vulcaris.storage import vulcaris_home
 MAX_TABLES = 200
 MAX_ROWS = 300
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
-MAX_BANDS = 24
+MAX_BANDS = 40
+MAX_ITEMS = 500
 CENT = Decimal("0.01")
 _lock = threading.Lock()
 
@@ -54,7 +55,7 @@ PRESETS: dict[str, dict[str, Any]] = {
                   'invoice. ' + _COMMON,
     },
 }
-KINDS = {"vendor": "text", "invoice_number": "text", "date": "date", "due_date": "date",
+KINDS = {"vendor": "name", "invoice_number": "code", "date": "date", "due_date": "date",
          "subtotal": "money", "tax": "money", "total": "money"}
 LABELS = {"vendor": "Vendor", "invoice_number": "Invoice number", "date": "Date", "due_date": "Due date",
           "subtotal": "Subtotal", "tax": "Tax", "total": "Total"}
@@ -63,11 +64,20 @@ _NEAR = {"subtotal": r"\bsub[\s-]*total\b", "tax": r"\b(tax|vat|gst|hst|tva|mwst
          "total": r"(?<!sub)(?<!sub )(?<!sub-)\b(grand\s+)?total\b|\bamount\s+due\b|\bbalance\b",
          "date": r"\bdate\b", "due_date": r"\bdue\b", "invoice_number": r"\binvoice\b|\bno\b|#"}
 BAND_PROMPT = "Transcribe all text in this image exactly as printed, line by line. Output only the text."
-SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "₩": "KRW", "CHF": "CHF"}
+# A bare dollar sign is printed in many countries, so it stays "$" unless the document names a currency.
+SYMBOLS = {"$": "$", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "₩": "KRW", "CHF": "CHF"}
+_PREFIXES = {"USD": r"US ?\$", "AUD": r"AU? ?\$", "CAD": r"CA? ?\$", "NZD": r"NZ ?\$"}
 _CODES = ("USD", "EUR", "GBP", "CAD", "AUD", "NZD", "JPY", "CHF", "INR", "MXN", "SEK", "NOK", "DKK", "PLN")
+_DOLLARS = ("USD", "CAD", "AUD", "NZD")
+# Currencies whose countries write the day first. CAD and a bare "$" settle nothing.
+_DAY_FIRST = ("EUR", "GBP", "AUD", "NZD", "CHF", "INR", "MXN", "SEK", "NOK", "DKK", "PLN")
+# Printed amounts that explain a gap between subtotal plus tax and the total.
+_EXTRA = r"\b(tip|gratuity|service|shipping|delivery|postage|freight|discount|rounding|deposit|fee|surcharge)\b"
 _MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
-_MONEY_TOKEN = re.compile(r"\(?-?\s*(?:[$€£¥₹₩]\s*)?-?\d[\d.,' ]*\d|\(?-?\s*(?:[$€£¥₹₩]\s*)?\d")
+_SIGN = r"\(?-?\s*(?:[$€£¥₹₩]\s*)?-?"
+_MONEY_TOKEN = re.compile(_SIGN + r"\d(?:[\d.,']*\d)?\)?")
+_SPACED_TOKEN = re.compile(_SIGN + r"(?<![\d.,])\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?(?![\d.,]*\d)\)?")
 
 
 def presets() -> dict[str, Any]:
@@ -77,18 +87,32 @@ def presets() -> dict[str, Any]:
 
 # ---------- reading model replies ----------
 
-def parse_reply(text: Any) -> dict[str, Any]:
-    """The first JSON object in a model reply, with code fences and leading prose ignored."""
+def parse_reply(text: Any, keys: Any = ()) -> dict[str, Any]:
+    """The first JSON object in a model reply, with code fences and leading prose ignored.
+
+    With keys, an object counts only when it has one of them, so a line item inside a cut-off reply
+    is never taken for the document. A cut-off reply keeps what was complete and is marked "_cut".
+    """
     raw = str(text or "")
-    start = raw.find("{")
+    first = start = raw.find("{")
     while start != -1:
         try:
             value, _ = json.JSONDecoder().raw_decode(raw[start:])
-            if isinstance(value, dict):
+            if isinstance(value, dict) and (not keys or any(k in value for k in keys)):
                 return value
         except ValueError:
             pass
         start = raw.find("{", start + 1)
+    if first != -1 and keys:
+        body = raw[first:]
+        cuts = [m.end() for m in re.finditer(r"\}", body)][-3:][::-1]
+        for piece in [body[:c] + "]}" for c in cuts] + [body[:m.start()] + "}" for m in list(re.finditer(",", body))[-8:][::-1]]:
+            try:
+                value = json.loads(piece)
+            except ValueError:
+                continue
+            if isinstance(value, dict) and any(k in value for k in keys):
+                return {**value, "_cut": True}
     raise ValueError("The model did not return a table row.")
 
 
@@ -103,12 +127,19 @@ def _printed(value: Any) -> str | None:
 
 # ---------- normalizing values ----------
 
+def _names(code: str, text: str) -> bool:
+    """True when text prints this currency as a code (AUD) or a dollar prefix (A$)."""
+    prefix = _PREFIXES.get(code)
+    return bool(re.search(r"(?<![A-Z])" + code + r"(?![A-Z])", text)
+                or prefix and re.search(r"(?<![A-Z])" + prefix, text))
+
+
 def currency_of(text: str | None) -> str | None:
     if not text:
         return None
     upper = text.upper()
     for code in _CODES:
-        if re.search(r"(?<![A-Z])" + code + r"(?![A-Z])", upper):
+        if _names(code, upper):
             return code
     for symbol, code in SYMBOLS.items():
         if symbol in text:
@@ -204,18 +235,64 @@ def _bands(raw: Any, height: float) -> list[dict[str, Any]]:
     return bands
 
 
+def _amounts(line: str) -> list[Decimal]:
+    """Every amount on a line. "3 95.70 287.10" is a quantity and two prices, while "1 234,50" is one amount."""
+    found = (money(tok) for tok in _MONEY_TOKEN.findall(line) + _SPACED_TOKEN.findall(line))
+    return [a for a in found if a is not None]
+
+
+def _code(value: str) -> str:
+    """An invoice number for comparing: case and spaces are ignored, its dashes, slashes and dots are not."""
+    return re.sub(r"[^\w/.-]|_", "", re.sub(r"[‐-―−]", "-", str(value)).lower()).strip("/.-")
+
+
+def _codes(line: str) -> set[str]:
+    """Every run of one to four whole words on a line, so a number missing a digit does not match."""
+    words = [w for w in (_code(w) for w in re.split(r"[\s#:]+", line)) if w]
+    return {"".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(len(words), i + 4) + 1)}
+
+
+def _read_differently(value: str, bands: list[dict[str, Any]]) -> bool:
+    """True when as many strips show a slightly different number as show this one.
+
+    Nothing adds up an invoice number, so readings that disagree are left to the owner.
+    """
+    want, same, near = _code(value), 0, 0
+    for band in bands:
+        codes = set().union(*map(_codes, band["lines"])) if band["lines"] else set()
+        if want in codes:
+            same += 1
+        elif any(len(c) == len(want) and sum(x != y for x, y in zip(c, want)) <= 2 for c in codes):
+            near += 1
+    return near > 0 and near >= same
+
+
 def _line_has(kind: str, value: Any, line: str) -> bool:
     if kind == "money":
-        return any(money(tok) == value for tok in _MONEY_TOKEN.findall(line))
+        # A quantity of 3 does not confirm an amount of 3.00.
+        cents = value.as_tuple().exponent < 0
+        return any(a == value and (a.as_tuple().exponent < 0 or not cents) for a in _amounts(line))
     if kind == "date":
         return date_value(line)[0] == value or date_value(line, "dmy")[0] == value
+    if kind == "code":
+        return bool(_code(value)) and _code(value) in _codes(line)
     want = _plain(value)
-    have = _plain(line)
     if not want:
         return False
+    have = _plain(line)
     if want in have:
         return True
+    if kind == "name":
+        return False
     return len(want) >= 4 and difflib.SequenceMatcher(None, want, have).ratio() >= 0.85
+
+
+def _row_start(lines: list[str], i: int) -> int:
+    """The line a table row starts on. Some models write each cell on its own line: name, quantity, price, amount."""
+    start = max(0, i - 1)
+    while start > 0 and i - start < 4 and not any(re.search(r"[^\W\d_]", cell) for cell in lines[start:i + 1]):
+        start -= 1
+    return start
 
 
 def locate(kind: str, value: Any, bands: list[dict[str, Any]], near: str | None = None,
@@ -234,10 +311,10 @@ def locate(kind: str, value: Any, bands: list[dict[str, Any]], near: str | None 
         found = labelled = False
         for i in range(len(lines)):
             # A name can wrap onto a second line, so text is also tried against two lines joined.
-            candidates = [lines[i]] + ([lines[i] + " " + lines[i + 1]] if kind == "text" and i + 1 < len(lines) else [])
+            candidates = [lines[i]] + ([lines[i] + " " + lines[i + 1]] if kind in ("text", "name") and i + 1 < len(lines) else [])
             if not any(_line_has(kind, value, c) for c in candidates):
                 continue
-            if also and not any(_line_has(also[0], also[1], other) for other in lines[max(0, i - 1):i + 2]):
+            if also and not any(_line_has(also[0], also[1], other) for other in lines[_row_start(lines, i):i + 2]):
                 continue
             found = True
             context = " ".join(lines[max(0, i - 1):i + 1])
@@ -267,6 +344,30 @@ def locate(kind: str, value: Any, bands: list[dict[str, Any]], near: str | None 
 
 # ---------- building and checking a row ----------
 
+def _named_currency(currency: str | None, bands: list[dict[str, Any]]) -> str | None:
+    """The currency printed as a code next to an amount or a total, when a sign alone leaves it open."""
+    if currency not in (None, "$"):
+        return currency
+    wanted = _DOLLARS if currency == "$" else _CODES
+    found = {code for band in bands for line in band["lines"] if re.search(r"\d|total|currency", line, re.IGNORECASE)
+             for code in wanted if _names(code, line)}
+    return found.pop() if len(found) == 1 else currency
+
+
+def _date_order(texts: list[str], currency: str | None) -> tuple[str, bool]:
+    """How this document writes 05/12/2026, and whether anything printed on it settles that."""
+    seen = set()
+    for text in texts:
+        for a, _, b in re.findall(r"(?<!\d)(\d{1,2})([/-])(\d{1,2})\2\d{2,4}(?!\d)", text):
+            if (int(a) > 12) != (int(b) > 12):
+                seen.add("dmy" if int(a) > 12 else "mdy")
+    if len(seen) == 1:
+        return seen.pop(), True
+    if currency in _DAY_FIRST:
+        return "dmy", not seen
+    return "mdy", currency == "USD" and not seen
+
+
 def _field(key: str, printed: str | None, order: str, edited: bool = False) -> dict[str, Any]:
     kind = KINDS[key]
     value: Any = printed
@@ -288,17 +389,19 @@ def _amount(field: dict[str, Any] | None) -> Decimal | None:
 
 
 def _fmt(amount: Decimal, currency: str | None) -> str:
-    symbol = next((s for s, c in SYMBOLS.items() if c == currency and len(s) == 1), None)
+    symbol = "$" if currency == "USD" else next((s for s, c in SYMBOLS.items() if c == currency and len(s) == 1), None)
     text = f"{abs(amount):,.2f}"
     return ("-" if amount < 0 else "") + (symbol + text if symbol else text + (" " + currency if currency else ""))
 
 
 def build_row(preset: str, reply: Any, bands: Any = None, *, name: str = "", height: float = 0,
-              date_order: str = "auto", edits: dict[str, Any] | None = None) -> dict[str, Any]:
+              date_order: str = "auto", edits: dict[str, Any] | None = None,
+              angle: float = 0) -> dict[str, Any]:
     """A table row from the model's JSON reply and its band readings, with every check applied."""
     if preset not in PRESETS:
         raise ValueError("Choose receipts or invoices.")
-    data = parse_reply(reply) if not isinstance(reply, dict) else reply
+    known = [*PRESETS[preset]["fields"], "items"]
+    data = parse_reply(reply, known) if not isinstance(reply, dict) else reply
     edits = {k: v for k, v in (edits if isinstance(edits, dict) else {}).items()
              if k in PRESETS[preset]["fields"] or k in ("items", "currency", "reviewed")}
     fields_raw = {key: _printed(data.get(key)) for key in PRESETS[preset]["fields"]}
@@ -307,15 +410,18 @@ def build_row(preset: str, reply: Any, bands: Any = None, *, name: str = "", hei
     currency = (str(edits["currency"]).upper()[:3] if edits.get("currency") else None) or next(
         (c for c in map(currency_of, [fields_raw.get("total"), fields_raw.get("subtotal"),
                                       *(_printed(i.get("amount")) for i in items_raw if isinstance(i, dict))]) if c), None)
-    order = date_order if date_order in ("mdy", "dmy") else ("mdy" if currency in (None, "USD") else "dmy")
     band_list = _bands(bands, height)
+    if not edits.get("currency"):
+        currency = _named_currency(currency, band_list)
+    order, settled = (date_order, True) if date_order in ("mdy", "dmy") else _date_order(
+        [text for text in fields_raw.values() if text] + [line for band in band_list for line in band["lines"]], currency)
 
     fields = {}
     for key in PRESETS[preset]["fields"]:
         edited = key in edits and key != "items"
         fields[key] = _field(key, _printed(edits[key]) if edited else fields_raw[key], order, edited)
     items = []
-    for raw in items_raw[:100]:
+    for raw in items_raw[:MAX_ITEMS]:
         if not isinstance(raw, dict):
             continue
         description = _printed(raw.get("description"))
@@ -332,7 +438,8 @@ def build_row(preset: str, reply: Any, bands: Any = None, *, name: str = "", hei
         elif field["value"] is not None:
             target = Decimal(field["value"]) if field["kind"] == "money" else field["value"]
             field["location"] = locate(field["kind"], target, band_list, _NEAR.get(key))
-            field["found_again"] = field["location"] is not None
+            field["found_again"] = field["location"] is not None and not (
+                field["kind"] == "code" and _read_differently(target, band_list))
     for item in items:
         if item["edited"]:
             item["found_again"] = True
@@ -348,7 +455,7 @@ def build_row(preset: str, reply: Any, bands: Any = None, *, name: str = "", hei
            "date_order_choice": date_order if date_order in ("mdy", "dmy") else "auto",
            "fields": fields, "items": items, "reply": data, "bands": [
                {"top": b["top"], "bottom": b["bottom"], "text": "\n".join(b["lines"])} for b in band_list],
-           "height": height, "edits": edits}
+           "height": height, "angle": angle, "date_settled": settled, "edits": edits}
     row["checks"] = check(row)
     row["status"] = "checked" if all(c["ok"] for c in row["checks"]) else "review"
     row["reviewed"] = bool(edits.get("reviewed")) and row["status"] == "review"
@@ -364,7 +471,28 @@ def recheck(row: dict[str, Any], edits: Any = None, date_order: Any = None) -> d
         else:
             merged[key] = value
     return build_row(row["preset"], row["reply"], row.get("bands"), name=row["name"], height=float(row.get("height") or 0),
-                     date_order=str(date_order or row.get("date_order_choice") or "auto"), edits=merged)
+                     date_order=str(date_order or row.get("date_order_choice") or "auto"), edits=merged,
+                     angle=float(row.get("angle") or 0))
+
+
+def _day(iso: str) -> str:
+    d = _dt.date.fromisoformat(iso)
+    return f"{d.day} {d:%B} {d.year}"
+
+
+def _extra(row: dict[str, Any], gap: Decimal) -> str | None:
+    """A tip, delivery charge or discount printed on the document for exactly this gap."""
+    for band in row.get("bands") or []:
+        lines = band["text"].splitlines()
+        for i, line in enumerate(lines):
+            named = re.search(_EXTRA, line, re.IGNORECASE)
+            # The amount can be on the next line when that line holds nothing else.
+            if named and i + 1 < len(lines) and not re.search(r"\d", line) and not re.search(r"[^\W\d_]", lines[i + 1]):
+                line += " " + lines[i + 1]
+            if named and any(abs(a) == abs(gap) for a in _amounts(line)):
+                if (gap < 0) == (named.group(1).lower() == "discount") or named.group(1).lower() == "rounding":
+                    return named.group(1).lower()
+    return None
 
 
 def check(row: dict[str, Any]) -> list[dict[str, Any]]:
@@ -378,6 +506,11 @@ def check(row: dict[str, Any]) -> list[dict[str, Any]]:
     total, subtotal, tax = _amount(fields.get("total")), _amount(fields.get("subtotal")), _amount(fields.get("tax"))
     amounts = [Decimal(i["amount"]) for i in items if i["amount"] is not None]
     add("total", total is not None, "Total found." if total is not None else "No total was read.")
+    vendor = fields.get("vendor")
+    if vendor and vendor["value"] is None:
+        add("vendor", False, "No vendor was read.")
+    if (row.get("reply") or {}).get("_cut") and not any(i.get("edited") for i in items):
+        add("cut", False, "The model stopped before the end of this document, so lines may be missing.")
     if items and len(amounts) < len(items):
         add("items", False, f"{len(items) - len(amounts)} line item(s) have no amount.")
     items_sum = sum(amounts, Decimal("0"))
@@ -388,9 +521,13 @@ def check(row: dict[str, Any]) -> list[dict[str, Any]]:
     if subtotal is not None and total is not None:
         expected = subtotal + (tax or Decimal("0"))
         what = "Subtotal plus tax" if tax is not None else "Subtotal"
-        add("subtotal_total", expected == total,
-            f"{what} equals the total, {_fmt(total, currency)}." if expected == total else
-            f"{what} is {_fmt(expected, currency)}, but the total says {_fmt(total, currency)}.")
+        extra = _extra(row, total - expected) if expected != total else None
+        if extra:
+            add("subtotal_total", True, f"{what} and {extra} equals the total, {_fmt(total, currency)}.")
+        else:
+            add("subtotal_total", expected == total,
+                f"{what} equals the total, {_fmt(total, currency)}." if expected == total else
+                f"{what} is {_fmt(expected, currency)}, but the total says {_fmt(total, currency)}.")
     elif amounts and total is not None:
         expected = items_sum + (tax or Decimal("0"))
         add("items_total", expected == total,
@@ -398,6 +535,8 @@ def check(row: dict[str, Any]) -> list[dict[str, Any]]:
             if expected == total else
             f"Line items{' plus tax' if tax is not None else ''} add up to {_fmt(expected, currency)}, "
             f"but the total says {_fmt(total, currency)}.")
+    elif total is not None:
+        add("adds_up", False, "There is nothing to add up on this document. Check the total against the image.")
     for key in ("date", "due_date"):
         field = fields.get(key)
         if not field or field["printed"] is None:
@@ -407,6 +546,9 @@ def check(row: dict[str, Any]) -> list[dict[str, Any]]:
         if field["value"] is None:
             add(key, False, f"{LABELS[key]} “{field['printed']}” could not be read as a date.")
             continue
+        if field["note"] and not field["edited"] and not row.get("date_settled"):
+            other = date_value(field["printed"], "dmy" if row["date_order"] == "mdy" else "mdy")[0]
+            add(key + "_order", False, f"{LABELS[key]} “{field['printed']}” could be {_day(field['value'])} or {_day(other)}. Choose one.")
         year = int(field["value"][:4])
         today = _dt.date.today()
         if year < 1990 or field["value"] > (today + _dt.timedelta(days=400 if key == 'due_date' else 1)).isoformat():
@@ -561,7 +703,19 @@ def image_path(tid: str, name: Any, base_dir: Path | None = None) -> Path:
 
 
 def get(tid: str, base_dir: Path | None = None) -> dict[str, Any]:
-    return _read(tid, base_dir)
+    """A saved table with today's checks applied, so rows read by an older version are held to them too."""
+    with _lock:
+        table = _read(tid, base_dir)
+        rows = []
+        for row in table["rows"]:
+            try:
+                rows.append(recheck(row) if row.get("fields") and row.get("reply") else row)
+            except (KeyError, TypeError, ValueError):
+                rows.append(row)
+        if rows != table["rows"]:
+            table["rows"] = rows
+            _write(_root(base_dir) / tid / "table.json", table)
+    return table
 
 
 def summary(table: dict[str, Any]) -> dict[str, Any]:

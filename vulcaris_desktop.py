@@ -137,7 +137,8 @@ def main() -> int:
     def start_default_model() -> None:
         try:
             from vulcaris import recovery
-            if engine.recovery_available() and recovery.auto_resume(engine.config):
+            saved = any(m.id == engine.config.default_model and m.local_path for m in engine.all_models())
+            if engine.recovery_available() and recovery.auto_resume(engine.config, default_installed=saved):
                 engine.restore_working(_startup_state=initial_state)
             else:
                 with engine._lifecycle_lock:
